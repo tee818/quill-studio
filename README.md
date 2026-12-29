@@ -1,4 +1,6 @@
-# Writing studio
+<img src="icon-192.png" width="96" alt="Quill Studio logo: a feather curled into a Q">
+
+# Quill Studio
 
 A page for your own manuscript. Highlight a passage and ask for a metaphor, a description, a rewrite in your style, or anything in your own words. Stand at the end of a page and carry on. Answers wait beside the text, and nothing goes in until you put it in.
 

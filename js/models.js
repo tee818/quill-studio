@@ -143,7 +143,7 @@ const Models = (() => {
       return { to: m.name || m.model, url: base(m.url) + '/chat/completions', model: m.model, cap: Math.max(512, Math.min(8192, Math.floor((parseInt(m.room) || 32768) / 4))), headers: { ...json, Authorization: 'Bearer ' + m.key } };
     }
     if (!key('apiKey')) throw new Error('There\'s no OpenRouter key here yet. Add one under Keys');
-    return { to: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: id === 'deepseek/deepseek-r1' ? 'deepseek/deepseek-r1-0528' : id, headers: { ...json, Authorization: 'Bearer ' + key('apiKey'), 'X-Title': 'Writing Studio' } };
+    return { to: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: id === 'deepseek/deepseek-r1' ? 'deepseek/deepseek-r1-0528' : id, headers: { ...json, Authorization: 'Bearer ' + key('apiKey'), 'X-Title': 'Quill Studio' } };
   }
   // ── the first words of an answer, written by the author ──
   // Some models can be handed an answer already begun and go on from it. The rest are asked to open that way.

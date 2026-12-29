@@ -1,8 +1,8 @@
 // Lets the studio open with no internet. It keeps the app's own files and its two
 // typefaces. Nothing written in the studio and nothing sent to a model passes through here.
-const KEEP = 'writing-studio-9';
-const FILES = ['./', 'index.html', 'studio.css', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'js/store.js', 'js/lend.js', 'js/models.js', 'js/ask.js', 'js/word.js', 'js/open.js', 'js/write.js','js/craft.js','js/chat.js','js/voice.js','js/live.js', 'js/ways.js', 'js/cast.js', 'js/day.js', 'js/pics.js','js/look.js', 'js/out.js', 'js/top.js', 'js/app.js'];
-self.addEventListener('install', e => e.waitUntil(caches.open(KEEP).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+const KEEP = 'writing-studio-10';
+const FILES = ['./', 'index.html', 'studio.css', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-mask-512.png', 'icon-512.png', 'js/store.js', 'js/lend.js', 'js/models.js', 'js/ask.js', 'js/word.js', 'js/open.js', 'js/write.js','js/craft.js','js/chat.js','js/voice.js','js/live.js', 'js/ways.js', 'js/cast.js', 'js/day.js', 'js/pics.js','js/look.js', 'js/out.js', 'js/top.js', 'js/app.js'];
+self.addEventListener('install', e => e.waitUntil(caches.open(KEEP).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('writing-studio-') && k !== KEEP).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;

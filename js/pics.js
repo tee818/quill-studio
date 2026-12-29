@@ -192,7 +192,7 @@ const Img = {
   async make(m, prompt, shape, refs) {
     if (this.stand) return this.stand.make(m, prompt, shape); const key = Models.key('apiKey'); if (!key) throw new Error('There\'s no OpenRouter key here yet. Add one under Keys');
     const body = { model: m.id, prompt, n: 1, ...(shape && (!m.shapes || m.shapes.includes(shape)) && { aspect_ratio: shape }), ...(refs.length && m.refs && { input_references: refs.map(url => ({ type: 'image_url', image_url: { url } })) }) }; let r;
-    try { r = await fetch('https://openrouter.ai/api/v1/images', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, 'X-Title': 'Writing Studio' }, body: JSON.stringify(body) }); } catch (_) { throw new Error('OpenRouter couldn\'t be reached from this page'); }
+    try { r = await fetch('https://openrouter.ai/api/v1/images', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, 'X-Title': 'Quill Studio' }, body: JSON.stringify(body) }); } catch (_) { throw new Error('OpenRouter couldn\'t be reached from this page'); }
     const d = await r.json().catch(() => null); if (!r.ok || !d || !d.data) throw new Error((d && d.error && (d.error.message || d.error)) || 'No picture came back (' + r.status + ')');
     const x = d.data.find(y => y.b64_json || y.url); if (!x) throw new Error('No picture came back'); return { data: x.b64_json ? `data:${x.media_type || 'image/png'};base64,${x.b64_json}` : await readData(await (await fetch(x.url)).blob()), cost: d.usage && typeof d.usage.cost === 'number' ? d.usage.cost : null };
   }

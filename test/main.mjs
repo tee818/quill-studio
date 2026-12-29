@@ -9,7 +9,7 @@ const dump = async (idb, n) => new Promise(r => { const q = idb.open(n); q.onsuc
 const idb = new fidb.IDBFactory(); await blood(idb); const b0 = await dump(idb, 'bloodink-style') + await dump(idb, 'bloodink-codex'), ls = JSON.stringify(BLOOD);
 const P1 = 'Heat climbs my wrists and waits to be swallowed.', TXT = `The furnace breathes when I open its door. ${P1}\n\nThe old man holds the pipe out to me.\n\nI gather the glass.`;
 const a = await tab({ idb, store: { bloodink_v4_settings: ls } });
-ok('starts with a piece', a.text('#pieceName') === 'My first piece'); ok('theme from Bloodink', a.w.document.documentElement.dataset.theme === 'light');
+ok('named Quill Studio, with its logo', a.w.document.title === 'Quill Studio' && a.text('#pieceBtn small') === 'Quill Studio' && a.$$('#pieceBtn .mark path').length > 3); ok('starts with a piece', a.text('#pieceName') === 'My first piece'); ok('theme from Bloodink', a.w.document.documentElement.dataset.theme === 'light');
 await a.type(TXT); ok('saved line', a.text('#saved') === 'Saved', a.text('#saved')); ok('text stored', (await a.T.Store.get('versions', a.S().known)).text === TXT);
 // highlight, then look at what goes, then ask
 await a.mark(P1); ok('ask bar shows', !a.$('#askbar').hidden && a.$$('#askbar .asks button').length === 6, a.$$('#askbar .asks button').length); ok('highlight painted', a.text('#under mark') === P1); ok('under equals page', a.text('#under') === TXT + '\n');

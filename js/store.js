@@ -149,7 +149,7 @@ const Store = (() => {
   // Brings a copy in by adding. Nothing here is replaced: where the same page went two
   // ways, the page stays as it is here and the other text joins its earlier versions.
   function copyIn(c) {
-    if (!c || !c.writingStudio || !Array.isArray(c.pages) || !Array.isArray(c.versions) || !Array.isArray(c.pieces)) throw new Error('This isn\'t a copy from the writing studio');
+    if (!c || !c.writingStudio || !Array.isArray(c.pages) || !Array.isArray(c.versions) || !Array.isArray(c.pieces)) throw new Error('This isn\'t a copy from Quill Studio');
     const ok = x => x && typeof x === 'object' && typeof x.id === 'string';
     return run(TABLES, true, async t => {
       const said = { lib: {}, pieces: 0, pages: 0, versions: 0, asks: 0, newer: 0, two: 0 };
