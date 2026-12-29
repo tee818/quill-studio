@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Writing studio</title>
+<!--search-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#4b0d1a">
+<!--links--><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Figtree:wght@400;500;600&display=swap"><!--/links-->
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div id="drop" aria-hidden="true"></div>
+<div id="app">
+  <aside id="side" aria-label="Your pieces">
+    <div class="sidetop">
+      <button class="piece" data-do="pieces" id="pieceBtn"><span id="pieceName"></span><i data-i="down"></i></button>
+      <button class="ic only-small" data-do="side" aria-label="Close the list"><i data-i="x"></i></button>
+    </div>
+    <button id="coverBtn" data-do="cover" aria-label="Change the cover" hidden></button>
+    <input id="find" type="search" placeholder="Find words in this piece" autocomplete="off" aria-label="Find words in this piece">
+    <nav id="pages" aria-label="Chapters and scenes"></nav>
+    <div class="sidefoot">
+      <button data-do="newPage"><i data-i="plus"></i>New chapter or scene</button>
+      <button data-do="bringIn"><i data-i="in"></i>Bring text in</button>
+      <button data-do="exportAll"><i data-i="out"></i>Export all</button>
+      <button data-do="takeOut"><i data-i="out"></i>Take it out, or save a copy</button>
+      <button data-do="shelf"><i data-i="book"></i>Samples, styles, skills, story bible</button>
+      <button data-do="prompts"><i data-i="scroll"></i>Your prompts</button>
+      <button data-do="board"><i data-i="board"></i>Plan board</button>
+      <button data-do="room"><i data-i="picture"></i>Pictures</button>
+      <button data-do="looks"><i data-i="look"></i>The look of it</button>
+      <button data-do="wording"><i data-i="pen"></i>How asks are worded</button>
+      <button data-do="setup"><i data-i="gear"></i>Models, keys and voices</button>
+    </div>
+  </aside>
+
+  <main id="desk">
+    <header id="bar">
+      <button class="ic" data-do="side" aria-label="Pieces and chapters"><i data-i="menu"></i></button>
+      <input id="title" placeholder="Name this page" autocomplete="off" aria-label="The name of this page">
+      <span id="saved" role="status"></span>
+      <button class="ic touch" data-do="keys" id="kbBtn" aria-label="Turn the keyboard off" aria-pressed="false"><i data-i="kb"></i></button>
+      <button class="ic" data-do="read" aria-label="Read it through"><i data-i="eye"></i></button>
+      <button class="ic" data-do="versions" aria-label="Earlier versions"><i data-i="back"></i></button>
+      <button class="ic" data-do="more" aria-label="More for this page"><i data-i="dots"></i></button>
+      <button class="ic" data-do="chat" id="chatBtn" aria-label="Chat with the model"><i data-i="chat"></i></button>
+      <button class="ic" data-do="answers" id="ansBtn" aria-label="Answers"><i data-i="talk"></i><b id="ansCount"></b></button>
+    </header>
+    <nav id="quick" aria-label="The model, and quick buttons"><button class="nowmodel" id="qModel" data-do="pickModels"><span></span><i data-i="down"></i></button><div id="qStrip"></div></nav>
+    <div id="notice" role="alert" hidden></div>
+    <div id="scroll">
+      <div id="heads"></div>
+      <div id="ways" hidden></div>
+      <div id="paper">
+        <div id="under" aria-hidden="true"></div>
+        <div id="pics"></div>
+        <textarea id="ed" spellcheck="true" autocapitalize="sentences" placeholder="Write here, or bring a piece in." aria-label="Your manuscript"></textarea>
+      </div>
+      <p id="count"><button class="b" data-do="goEnd" id="goEnd" hidden>Carry on from here</button><span id="countWords"></span></p>
+    </div>
+    <div id="askbar" hidden></div>
+  </main>
+
+  <section id="panel" aria-label="Answers">
+    <header class="ptop"><button class="ic" data-do="allTalks" id="backTalk" aria-label="All asks on this page"><i data-i="left"></i></button><div class="tabs"><button class="only-small" data-do="closePanel">Page</button><button id="tabChat" data-do="tabChat">Chat</button><button id="tabAnswers" data-do="tabAnswers">Answers</button></div><h2 id="ptitle"></h2><button class="ic" data-do="newChat" id="newChatB" aria-label="Start a new chat"><i data-i="plus"></i></button><button class="ic" data-do="closePanel" aria-label="Close the answers"><i data-i="x"></i></button></header>
+    <button class="nowmodel" id="pModel" data-do="pickModels"><span></span><i data-i="down"></i></button>
+    <div id="talk"></div>
+    <div id="composer" hidden>
+      <div id="cQuote" hidden><p id="cQuoteT"></p><button class="ic" data-do="noQuote" aria-label="Leave the highlighted words out"><i data-i="x"></i></button></div>
+      <div id="cWith" hidden></div>
+      <div id="roombar" hidden></div>
+    <button id="cRoom" data-do="goesNext" hidden></button>
+      <div class="chips"><button class="chip" data-do="showIt">Show it something</button><button class="chip" data-do="pickModels" id="cModels"></button><button class="chip" data-do="opening" id="cOpen">Start its sentence</button><button class="chip" data-do="many" id="cMany"></button><button class="chip" data-do="goesNext">What goes with this</button></div>
+      <div class="sayrow"><textarea id="say" rows="1" placeholder="Say what to change, or ask for more" aria-label="Your words"></textarea><button class="ic mic" data-do="mic" data-for="say" aria-label="Speak it"><i data-i="mic"></i></button><button class="ic" data-do="talkLive" aria-label="Talk out loud, back and forth" title="Talk out loud, back and forth"><i data-i="wave"></i></button><button class="ic go" data-do="sayMore" aria-label="Send"><i data-i="up"></i></button></div>
+    </div>
+  </section>
+</div>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"><header class="ptop"><h2 id="sheetTitle"></h2><button class="ic" data-do="closeSheet" aria-label="Close"><i data-i="x"></i></button></header><div id="sheetBody"></div></div></div>
+<div id="talker" role="region" aria-label="Talking out loud" hidden></div>
+<div id="player" role="region" aria-label="Reading aloud" hidden></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" hidden>
+<!--scripts-->
+<script src="js/store.js"></script><script src="js/lend.js"></script><script src="js/models.js"></script><script src="js/ask.js"></script><script src="js/word.js"></script><script src="js/open.js"></script><script src="js/write.js"></script><script src="js/craft.js"></script><script src="js/chat.js"></script><script src="js/voice.js"></script><script src="js/live.js"></script><script src="js/ways.js"></script><script src="js/cast.js"></script><script src="js/day.js"></script><script src="js/pics.js"></script><script src="js/look.js"></script><script src="js/out.js"></script><script src="js/top.js"></script><script src="js/app.js"></script><!--/scripts-->
+</body>
+</html>
