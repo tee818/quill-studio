@@ -26,6 +26,7 @@ const srv = http.createServer(async (q, s) => {
   const j = JSON.parse(b); got.push({ url: q.url, body: j, auth: q.headers.authorization || q.headers['api-key'] });
   // the pretend look-up
   if (j.tools || j.plugins) { if (mode === 'notools' && j.tools || mode === 'noweb') return J({ error: { message: 'web search not here' } }, 400); await sleep(mode === 'webslow' ? 400 : 30); return J({ choices: [{ message: { content: 'Glass is gathered at 1100 degrees.', annotations: [{ type: 'url_citation', url_citation: { url: 'https://glass.test/heat', title: 'On <b>heat</b>' } }, { type: 'url_citation', url_citation: { url: 'javascript:alert(1)', title: 'Bad' } }] } }], usage: { cost: .0052 } }); }
+  if (mode === 'routerdown' && /openrouter/.test(U)) return J({ error: { message: 'No one is serving it' } }, 503);
   const H = { 'Content-Type': 'text/event-stream' }, d = o => s.write('data: ' + JSON.stringify(o) + '\n\n'), t = x => d({ choices: [{ delta: { content: x } }] });
   if (mode === '401') { s.writeHead(401); return s.end(JSON.stringify({ error: { message: 'No such key' } })); }
   if (mode === 'nostart' && j.messages && j.messages.at(-1).role === 'assistant') return J({ error: { message: 'This model does not support assistant message prefill. The conversation must end with a user message.' } }, 400);
@@ -41,6 +42,8 @@ const srv = http.createServer(async (q, s) => {
   if (mode === 'plain') { s.writeHead(200, { 'Content-Type': 'application/json' }); return s.end(JSON.stringify({ choices: [{ message: { content: 'All at once' } }] })); }
   if (mode === 'slow') { s.writeHead(200, H); let i = 0; const c = setInterval(() => { if (s.destroyed || i > 60) { clearInterval(c); return s.end(); } t('word' + i++ + ' '); }, 25); return; }
   s.writeHead(200, H);
+  if (mode === 'field') { d({ choices: [{ delta: { reasoning: 'Weigh the lamp. ' } }] }); d({ choices: [{ delta: { reasoning: 'Then the door.' } }] }); t('The lamp leans.'); d({ choices: [{ delta: {}, finish_reason: 'stop' }] }); s.write('data: [DONE]\n\n'); return s.end(); }
+  if (mode === 'allthought') { t('Weigh the lamp. '); await sleep(250); t('Then the door.'); d({ choices: [{ delta: {}, finish_reason: 'length' }] }); s.write('data: [DONE]\n\n'); return s.end(); }
   if (/r1/i.test(j.model)) { s.write(': OPENROUTER PROCESSING\n\n'); t('Let me feel '); t('it.</th'); t('ink>\n\nCopper '); t('on the tongue.\n\n===\n\nA second one.'); }
   else { const c0 = j.messages.at(-1).content, ask = Array.isArray(c0) ? c0[0].text : c0; if (/Carry on from exactly/.test(ask)) t('and the rest of it.'); else { const n = /Put a line holding only === between them/.test(ask) && !/Give \d/.test(ask) ? 3 : +(ask.match(/Give (\d+)/) || [, 1])[1]; for (let i = 0; i < n; i++) { if (i) t(/line of its own/.test(ask) ? '\n' : '\n\n===\n\n'); t(`Answer <b>${got.length}</b>`); t(` number ${i + 1}.`); } } }
   d({ choices: [{ delta: {}, finish_reason: 'stop' }] }); s.write('data: [DONE]\n\n'); s.end();

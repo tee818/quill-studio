@@ -8,16 +8,12 @@ const Models = (() => {
   const extra = new Map();                        // stand-ins, for tests and the preview
   const key = k => own[k] || Lend.now.set[k] || '';
   const lines = t => String(t || '').split(/[\n,]/).map(x => x.trim()).filter(Boolean);
-  const R1 = /^deepseek(-ai)?\/deepseek-r1(-0528)?$/i;
-  const START = [
-    { id: 'openai/gpt-4o-2024-11-20', name: 'GPT-4o (Nov 2024)' },
-    { id: 'deepseek/deepseek-r1', name: 'DeepSeek R1' }
-  ];
+  const R1ID = 'deepseek/deepseek-r1', R1F = 'featherless:deepseek-ai/DeepSeek-R1-0528', R1 = /^deepseek(-ai)?\/deepseek-r1(-0528)?$/i;
   // The same models Bloodink offers, by who makes them
   const ALL = {
-    'OpenAI': 'openai/gpt-4o-2024-08-06|GPT-4o (Aug 2024), openai/gpt-4o|GPT-4o, openai/gpt-4o-mini|GPT-4o Mini, openai/gpt-4.1|GPT-4.1, openai/gpt-5.5|GPT-5.5, openai/gpt-5.6-sol|GPT-5.6 Sol, openai/gpt-5.6-terra|GPT-5.6 Terra, openai/gpt-6.3-astra|GPT-6.3 Astra',
+    'OpenAI': 'openai/gpt-4o-2024-11-20|GPT-4o (Nov 2024), openai/gpt-4o-2024-08-06|GPT-4o (Aug 2024), openai/gpt-4o|GPT-4o, openai/gpt-4o-mini|GPT-4o Mini, openai/gpt-4.1|GPT-4.1, openai/gpt-5.5|GPT-5.5, openai/gpt-5.6-sol|GPT-5.6 Sol, openai/gpt-5.6-terra|GPT-5.6 Terra, openai/gpt-6.3-astra|GPT-6.3 Astra',
     'Anthropic': 'anthropic/claude-fable-5.2|Claude Fable 5.2, anthropic/claude-fable-5.1|Claude Fable 5.1, anthropic/claude-fable-5|Claude Fable 5, anthropic/claude-opus-5|Claude Opus 5, anthropic/claude-opus-4.6|Claude Opus 4.6, anthropic/claude-opus-4|Claude Opus 4, anthropic/claude-sonnet-4.5|Claude Sonnet 4.5, anthropic/claude-haiku-4.5|Claude Haiku 4.5',
-    'DeepSeek': 'deepseek/deepseek-v3.2|DeepSeek V3.2, tngtech/deepseek-r1t2-chimera|DeepSeek R1T2 Chimera, deepseek/deepseek-v4.1-flash-1017|DeepSeek V4.1 Flash (Oct), deepseek/deepseek-v4-flash|DeepSeek V4 Flash, deepseek/deepseek-v4-pro|DeepSeek V4 Pro, deepseek/deepseek-v4-pro-0813|DeepSeek V4 Pro (Aug), deepseek/deepseek-chat-v3-0324|DeepSeek V3 0324, deepseek/deepseek-chat-v3.1|DeepSeek V3.1, deepseek/deepseek-v3.1-terminus|DeepSeek V3.1 Terminus',
+    'DeepSeek': 'deepseek/deepseek-r1|DeepSeek R1, deepseek/deepseek-v3.2|DeepSeek V3.2, tngtech/deepseek-r1t2-chimera|DeepSeek R1T2 Chimera, deepseek/deepseek-v4.1-flash-1017|DeepSeek V4.1 Flash (Oct), deepseek/deepseek-v4-flash|DeepSeek V4 Flash, deepseek/deepseek-v4-pro|DeepSeek V4 Pro, deepseek/deepseek-v4-pro-0813|DeepSeek V4 Pro (Aug), deepseek/deepseek-chat-v3-0324|DeepSeek V3 0324, deepseek/deepseek-chat-v3.1|DeepSeek V3.1, deepseek/deepseek-v3.1-terminus|DeepSeek V3.1 Terminus',
     'Thinking Machines': 'thinkingmachines/inkling|Inkling, thinkingmachines/inkling-small|Inkling Small, thinkingmachines/inkling-2-small|Inkling 2 Small, thinkingmachines/inkling-2-mini|Inkling 2 Mini',
     'AionLabs': 'aion-labs/aion-2.0|Aion 2.0, aion-labs/aion-3.5|Aion 3.5',
     'xAI': 'x-ai/grok-3|Grok 3, x-ai/grok-3-mini|Grok 3 Mini, x-ai/grok-4.7|Grok 4.7',
@@ -100,24 +96,29 @@ const Models = (() => {
     extra.forEach((m, id) => add(id, m.name, 'Stand-in'));
     if (key('apiKey')) {
       const b = Lend.now.set.model;
-      START.forEach(m => add(m.id, m.name, 'OpenRouter'));
-      if (b && !/^(azure|featherless|tinker|mine):/.test(b)) add(b, nameOf(b), 'OpenRouter');
       MORE.forEach(m => add(m.id, m.name, m.by));
+      if (b && !/^(azure|featherless|tinker|mine):/.test(b)) add(b, nameOf(b), whereOf(b));
     }
     if (key('azureEndpoint') && key('azureKey')) lines(key('azureDeployments')).forEach(d => add('azure:' + d, d, 'Azure'));
     if (key('featherlessKey')) {
       const l = lines(key('featherlessModels')), have = l.map(m => m.toLowerCase());
       l.forEach(m => add('featherless:' + m, m.split('/').pop(), 'Featherless')); PICKS.forEach(p => { if (!have.includes(p.id.toLowerCase())) add('featherless:' + p.id, p.name, 'Featherless'); });
+      add(R1ID, nameOf(R1ID), whereOf(R1ID));      // Featherless runs it too, so it doesn't need the other key
     }
     if (key('tinkerKey')) tinkers().forEach(m => add('tinker:' + m, nameOf('tinker:' + m), 'Tinker'));
     mine().forEach(m => add(m.id, m.name || m.model, 'Your own'));
     (added || []).forEach(m => add(m.id, m.name || nameOf(m.id), whereOf(m.id)));
     return out;
   }
-  const whereOf = id => /^azure:/.test(id) ? 'Azure' : /^featherless:/.test(id) ? 'Featherless' : /^tinker:/.test(id) ? 'Tinker' : /^mine:/.test(id) ? 'Your own' : extra.has(id) ? 'Stand-in' : 'OpenRouter';
-  const nameOf = id => { const s = START.find(m => m.id === id) || MORE.find(m => m.id === id) || PICKS.find(m => 'featherless:' + m.id === id) || (id === 'tinker:thinkingmachines/Inkling-2-Mini-Base' ? { name: 'Inkling 2 Mini Base' } : null) || extra.get(id) || one(id); return s ? s.name || s.model : String(id).replace(/^(azure|featherless|tinker|mine:here|mine):/, '').split('/').pop(); };
+  // A model sits with whoever makes it. One from a maker the studio doesn't know sits under OpenRouter.
+  const maker = id => { const m = MORE.find(x => x.id === id), v = String(id).split('/')[0], o = !m && v !== 'tngtech' && MORE.find(x => x.id.split('/')[0] === v); return (m || o || { by: 'OpenRouter' }).by; };
+  // With only a Featherless key, R1 goes there
+  const route = id => id === R1ID && !key('apiKey') && key('featherlessKey') ? R1F : id;
+  const whereOf = id => /^azure:/.test(id) ? 'Azure' : /^featherless:/.test(id) ? 'Featherless' : /^tinker:/.test(id) ? 'Tinker' : /^mine:/.test(id) ? 'Your own' : extra.has(id) ? 'Stand-in' : maker(id);
+  const nameOf = id => { const s = MORE.find(m => m.id === id) || PICKS.find(m => 'featherless:' + m.id === id) || (id === 'tinker:thinkingmachines/Inkling-2-Mini-Base' ? { name: 'Inkling 2 Mini Base' } : null) || extra.get(id) || one(id); return s ? s.name || s.model : String(id).replace(/^(azure|featherless|tinker|mine:here|mine):/, '').split('/').pop(); };
   // Models with a short memory get smaller helpings
   function small(id) {
+    id = route(id);
     if (/^(featherless|tinker):/.test(id)) return true;
     if (/^mine:/.test(id)) { const m = one(id); return !m || (parseInt(m.room) || 32768) < 60000; }
     return !!(extra.get(id) || {}).small;
@@ -143,12 +144,13 @@ const Models = (() => {
       return { to: m.name || m.model, url: base(m.url) + '/chat/completions', model: m.model, cap: Math.max(512, Math.min(8192, Math.floor((parseInt(m.room) || 32768) / 4))), headers: { ...json, Authorization: 'Bearer ' + m.key } };
     }
     if (!key('apiKey')) throw new Error('There\'s no OpenRouter key here yet. Add one under Keys');
-    return { to: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: id === 'deepseek/deepseek-r1' ? 'deepseek/deepseek-r1-0528' : id, headers: { ...json, Authorization: 'Bearer ' + key('apiKey'), 'X-Title': 'Quill Studio' } };
+    return { to: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: id === R1ID ? 'deepseek/deepseek-r1-0528' : id, headers: { ...json, Authorization: 'Bearer ' + key('apiKey'), 'X-Title': 'Quill Studio' } };
   }
   // ── the first words of an answer, written by the author ──
   // Some models can be handed an answer already begun and go on from it. The rest are asked to open that way.
   const lateClaude = m => { const x = /claude-(?:[a-z]+-)?(\d+)(?:[.-](\d{1,2})(?!\d))?/i.exec(m); return !!x && (+x[1] > 4 || +x[1] === 4 && +(x[2] || 0) >= 6); };
   function starts(id) {
+    id = route(id);
     const x = extra.get(id); if (x) return x.starts || { go: true, why: 'This stand-in goes on from your words' };
     const ask = why => ({ go: false, why });
     if (/^tinker:/.test(id)) return { go: true, why: 'It goes on from your very words' };
@@ -188,6 +190,7 @@ const Models = (() => {
   const wanted = d => DIALS.filter(x => Number((d || {})[x.id]) > 0).map(x => x.id);
   // What this model's company says it takes. { ids, why, sure }
   function dialsFor(id) {
+    id = route(id);
     const x = extra.get(id); if (x) return { ids: x.dials || [], why: x.dials ? 'A stand-in, so nothing really changes' : 'This stand-in takes none of them' };
     if (/^tinker:/.test(id)) return { ids: [], why: 'Tinker skips settings it doesn\'t know without a word, and it doesn\'t list these, so none are sent' };
     if (/^azure:/.test(id)) return { ids: ['freq', 'pres'], why: 'Azure takes these two. A model that thinks first may refuse them' };
@@ -196,13 +199,14 @@ const Models = (() => {
     const l = listed(id); if (!l) return { ids: [], unknown: true, why: 'OpenRouter hasn\'t said yet what this model takes, so none are sent' };
     const ids = DIALS.filter(d => d.by.every(b => l.includes(b))).map(d => d.id); return { ids, why: ids.length ? 'OpenRouter lists ' + (ids.length === 1 ? 'this one' : 'these') + ' for it' : 'OpenRouter lists none of these for it' };
   }
-  const listed = id => { const m = big && big.find(x => x.id === (id === 'deepseek/deepseek-r1' ? 'deepseek/deepseek-r1-0528' : id)); return m && m.takes; };
+  const listed = id => { const m = big && big.find(x => x.id === (id === R1ID ? 'deepseek/deepseek-r1-0528' : id)); return m && m.takes; };
   const cold = id => { const l = onRouter(id) && listed(id); return !!l && !l.includes('temperature'); };      // it has said it doesn't take a temperature
-  const onRouter = id => !extra.has(id) && !/^(azure|featherless|tinker|mine):/.test(id);
+  const onRouter = id => !extra.has(id) && !/^(azure|featherless|tinker|mine):/.test(route(id));
 
   // The body of a request, exactly as it goes out. Also shown under "What was sent".
   // more: { start, dials, asked } where asked means the opening goes as a request, not a begun answer
   function body(id, messages, heat, more = {}) {
+    id = route(id);
     const x = extra.get(id), t = x ? { to: 'a stand-in on this page', model: id } : target(id), start = String(more.start || '').trim() ? more.start : '';
     const go = !!start && !more.asked && starts(id).go; if (!t.plain || !go) messages = withStart(messages, start, go);
     const b = { model: t.model, messages, stream: true, max_tokens: 8000 };
@@ -255,11 +259,12 @@ const Models = (() => {
   const without = (b, l) => { const n = { ...b }; l.forEach(d => Object.keys(wire[d](1)).forEach(k => delete n[k])); if (!DIALS.some(d => d.by.some(k => k in n))) delete n.provider; return n; };
 
   // Thinking that arrives inside the answer itself (<think>…</think>) is lifted out of it.
-  // R1 sometimes sends only the closing tag, so its words wait until that tag or the end.
+  // R1 sometimes sends only the closing tag, so its words are held as thinking until that tag or the end.
   function sieve(waits) {
     const O = '<think>', C = '</think>'; let mode = 'start', buf = '';
     const tail = (x, tag) => { for (let n = Math.min(tag.length - 1, x.length); n > 0; n--) if (tag.startsWith(x.slice(-n))) return n; return 0; };
     return {
+      held: () => waits && mode === 'start' ? buf : '',
       apart() { if (mode !== 'start') return ''; mode = 'text'; const t = buf; buf = ''; return t; },
       push(c) {
         buf += c; let think = '', text = '';
@@ -278,7 +283,7 @@ const Models = (() => {
         if (mode === 'gap') { buf = buf.trimStart(); if (!buf) return { think, text }; mode = 'text'; }
         text = buf; buf = ''; return { think, text };
       },
-      end() { const t = buf; buf = ''; return mode === 'think' ? { think: t, text: '' } : { think: '', text: t }; }
+      end(short) { const t = buf; buf = ''; return mode === 'think' || short && waits && mode === 'start' ? { think: t, text: '' } : { think: '', text: t }; }
     };
   }
 
@@ -288,8 +293,7 @@ const Models = (() => {
     const x = extra.get(id);
     if (x) { const y = body(id, messages, heat, { start, dials }), g = await x.answer(y.b.messages, { signal, on: on && ((a, b) => on(begun(y.start, a), b)) }); return { ...g, text: begun(y.start, g.text), took: { start: y.start ? y.go ? 'go' : 'ask' : '', dials: y.sent, left: y.left } }; }
     if (wanted(dials).length && [id].some(onRouter)) await browse().catch(() => {});
-    let go = [id];
-    if (id === 'deepseek/deepseek-r1' && key('featherlessKey')) go = key('apiKey') ? [id, 'featherless:deepseek-ai/DeepSeek-R1-0528'] : ['featherless:deepseek-ai/DeepSeek-R1-0528'];
+    const go = [route(id)]; if (id === R1ID && go[0] === id && key('featherlessKey')) go.push(R1F);
     for (let i = 0; i < go.length; i++) {
       try { return await once(go[i], messages, { heat, signal, on, say, start, dials }); }
       catch (e) { if (e.name === 'AbortError' || i === go.length - 1 || e.begun) throw e; if (say) say('OpenRouter couldn\'t reach it, so Featherless is trying'); }
@@ -331,7 +335,7 @@ const Models = (() => {
       if (typeof c.text === 'string' && !m.content) m.content = y.start ? c.text : c.text.trimStart();
       if (typeof m.content === 'string' && m.content) { const r = sv.push(m.content); text += r.text; think += r.think; }
       if (text || think) some = true;
-      if (on) on(begun(y.start, text), think);
+      if (on) on(begun(y.start, text), think + sv.held());
     };
     if (!/event-stream/i.test(res.headers.get('Content-Type') || '')) { take(await res.json()); finish = finish || 'stop'; }
     else {
@@ -342,8 +346,9 @@ const Models = (() => {
         eat(left);
       } catch (e) { if (e.name === 'AbortError' || signal && signal.aborted) throw new DOMException('Stopped', 'AbortError'); if (some) { e.begun = true; if (!/stopped partway/.test(e.message)) e = Object.assign(new Error('The connection dropped partway'), { begun: true }); } throw e; }
     }
-    const e = sv.end(); text += e.text; think += e.think; if (on) on(begun(y.start, text), think);
-    if (!text.trim()) throw new Error(finish === 'content_filter' ? t.to + ' held this one back' : 'Nothing came back' + (think ? ' except its thinking' : '') + '. Tap Retry, or try another model');
+    // Featherless hands R1's thinking over unmarked until it's done. If the room ran out before that, it was all thinking.
+    const e = sv.end(finish === 'length' && !y.go && !think && /^featherless:/.test(id)); text += e.text; think += e.think; if (on) on(begun(y.start, text), think);
+    if (!text.trim()) throw new Error(finish === 'content_filter' ? t.to + ' held this one back' : finish === 'length' && think ? 'It ran out of room while it was still thinking. Tap Retry, or ask for a little less at once' : 'Nothing came back' + (think ? ' except its thinking' : '') + '. Tap Retry, or try another model');
     return { text: begun(y.start, text), think, finish, usage, took: { start: y.start ? y.go ? 'go' : 'ask' : '', turned: y.turned, dials: y.sent.filter(d => !gone.includes(d)), left: y.left, gone, to: t.to } };
   }
   // The public list of models on OpenRouter. No key goes with this look-up.
