@@ -279,3 +279,4 @@ body.talking #player{bottom:calc(330px + env(safe-area-inset-bottom) + var(--kb,
 #askbar .bs+.sayrow,#askbar .tray+.sayrow{margin-top:14px}
 @media(max-width:760px){:root:not([data-kb=up]) #qStrip:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));overflow:visible}#qStrip .qb{padding-inline:2px}}
 :root:not([data-kb=up]) #qStrip{flex-wrap:wrap;overflow:visible}
+#shRoom+.small{margin-top:8px}
