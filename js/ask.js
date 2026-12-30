@@ -1,5 +1,5 @@
 // ── What goes with an ask ───────────────────────────────────────────────────
-// Every ask is put together here, in plain sight: how to write, the style pages, the
+// Every ask is put together here, in plain sight: how to write, the author's samples, the
 // story bible entries named nearby, the notes, and the words around the highlight.
 // "What goes with this" shows the result of this same code, so it can't differ.
 'use strict';
@@ -23,7 +23,7 @@ Each new note adds to what was already asked. Keep everything asked for so far.
 
 A rewrite is built again from the ground up. Keep the old wording only when the author says to.
 
-Never lift sentences from the style pages, and don't repeat phrases that already stand near the passage.
+Never lift sentences from those pages, and don't repeat phrases that already stand near the passage.
 
 The story bible is canon. Where it is silent, leave the gap alone and invent nothing.
 
@@ -90,7 +90,7 @@ Give the author exactly what they asked for and only that: no greeting, no comme
     return [has(c.voice) && 'How ' + e.name + ' talks, in lines they have really said:\n' + has(c.voice), has(c.want) && 'What ' + e.name + ' wants:\n' + has(c.want), has(c.wound) && 'The wound ' + e.name + ' carries:\n' + has(c.wound), ...Object.entries(c.feels || {}).filter(([id, t]) => has(t) && called(id)).map(([id, t]) => 'How ' + e.name + ' feels about ' + called(id) + ':\n' + has(t))].filter(Boolean).join('\n\n');
   }
   const full = e => [String(e.text || '').trim(), e.cast].filter(Boolean).join('\n\n');
-  // Style pages and bible entries for one piece: Bloodink's, then the ones added here.
+  // Samples and bible entries for one piece: Bloodink's, then the ones added here.
   // Bloodink's own on/off is where each starts; a choice made for a piece wins.
   function shelf(piece, lib) {
     const both = (a, b) => { const s = new Set(a.map(x => x.id)); return [...a, ...(b || []).filter(x => !x.gone && !s.has(x.id)).map(x => ({ ...x, from: x.from || 'Added here' }))]; };
@@ -140,7 +140,7 @@ Give the author exactly what they asked for and only that: no greeting, no comme
 
   // Everything that goes with one ask, as a list of named parts
   // c: {piece, page, text, a, b, kind, say, many, model, skip:{partKey:true}, bring:{partKey:true}, lib, wording,
-  //     lead:{name,how,pages}, senses, mood, scene, earlier:[{id,title,text}], talk}
+  //     lead:{name,how,pages,mine,only}, beside:{name,how,pages}, senses, mood, scene, earlier:[{id,title,text}], talk}
   function parts(c) {
     const small = Models.small(c.model), sh = shelf(c.piece, c.lib), skip = c.skip || {}, out = [];
     const whole = wholeIn(c), add = (key, title, side, text, fixed, left) => { if (text && text.trim()) out.push({ key, title, side, text, fixed: !!fixed, on: fixed || !skip[key], left: left || 0 }); };
@@ -160,14 +160,22 @@ Give the author exactly what they asked for and only that: no greeting, no comme
       for (const g of k.pages) { const gk = key + '/' + g.name; out.push({ key: gk, title: g.name, side: 'top', group: 'skill', under: key, on: on && !skip[gk] && !!(bring[gk] || g.on), offer: !g.on, text: '--- ' + k.name + ', extra page: ' + g.name + ' ---\n' + String(g.text || '').trim() }); }
     }
 
-    // style pages, in order, until the room for them is used
+    // the author's own writing is the voice. It leads every ask, unless they picked another style for this one ask
     const every = c.whole || bring['*'];
     let room = every ? Infinity : Math.min(c.styleRoom || Lend.now.styleRoom || 24000, small ? STYLE_SMALL : Infinity);
     if (c.lead) {
-      const l = c.lead; if (l.mine) add('lead', 'The style that leads: your own pages', 'top', '[THE STYLE THAT LEADS THIS ASK: THE AUTHOR\'S OWN]\nFor this one, the author\'s own pages, given here, are the style to write in.' + (l.how ? '\n\nThe author adds:\n' + String(l.how).trim() : '') + '\n[END OF THE STYLE]', true); else {
+      const l = c.lead; if (l.mine) add('lead', 'The style you picked: your own', 'top', '[THE STYLE THAT LEADS THIS ASK: THE AUTHOR\'S OWN]\nFor this one, write in the voice of the author\'s own finished writing, given here.' + (l.how ? '\n\nThe author adds:\n' + String(l.how).trim() : '') + '\n[END OF THE STYLE]', true); else {
       const pg = String(l.pages || '').trim(), t = whole('lead') ? pg : cutEnd(pg, room);
-      add('lead', 'The style that leads: ' + l.name, 'top', '[THE STYLE THAT LEADS THIS ASK: ' + l.name.toUpperCase() + ']\nFor this one, this style leads in place of the author\'s own pages.' + (l.how ? '\n\nIn the author\'s words, the style is:\n' + String(l.how).trim() : '') + (t ? '\n\nA page of it. Learn the voice from this and keep its events and people out of the scene.\n' + t : '') + '\n[END OF THE STYLE]', true, less(pg, t));
+      add('lead', 'The style you picked: ' + l.name, 'top', '[THE STYLE THAT LEADS THIS ASK: ' + l.name.toUpperCase() + ']\nFor this one, this style leads in place of the author\'s own pages.' + (l.how ? '\n\nIn the author\'s words, the style is:\n' + String(l.how).trim() : '') + (t ? '\n\nA page of it. Learn the voice from this and keep its events and people out of the scene.\n' + t : '') + '\n[END OF THE STYLE]', true, less(pg, t));
       sh.samples = []; sh.notes = ''; }
+      // one sample picked for this ask: that one is the voice, and it goes in the same place they all do
+      if (l.only) sh.samples = [{ id: l.only, name: l.name, text: String(l.pages || ''), on: true, picked: true }];
+    }
+    const led = sh.samples.some(s => s.on && s.text.trim() && (s.picked || !skip['s:' + s.id]));
+    // a style described in words, switched on for the whole document: it goes along, and the samples stay the voice
+    if (c.beside && (!c.lead || c.lead.mine && !c.lead.only)) {
+      const l = c.beside, pg = String(l.pages || '').trim(), t = whole('beside') ? pg : cutEnd(pg, 6000);
+      add('beside', 'A style you described: ' + l.name, 'top', '[A STYLE THE AUTHOR DESCRIBED: ' + l.name.toUpperCase() + ']\n' + (led ? 'A remark to keep in mind. The author\'s own finished writing, given below, stays the voice, and where the two differ the writing decides.' : 'This document is written in it.') + (l.how ? '\n\nIn the author\'s words:\n' + String(l.how).trim() : '') + (t ? '\n\nAn example of it. Keep its events and people out of the scene.\n' + t : '') + '\n[END OF THE DESCRIBED STYLE]', false, less(pg, t));
     }
     if (c.fouro && !is4o(c.model)) {
       const list = Lend.now.moments || [], close = nearest(list, [c.say, c.quote, c.talk, c.text.slice(c.a, c.b)].filter(Boolean).join('\n'), 2), rest = list.filter(m => !close.includes(m)), hold = (t, max, k) => whole(k) ? t.trim() : cutEnd(t.trim(), max);
@@ -177,16 +185,16 @@ Give the author exactly what they asked for and only that: no greeting, no comme
       if (rest.length) out.push({ key: 'f:rest', title: rest.length > 1 ? 'Your ' + rest.length + ' other 4o moments, further from these words' : 'Your other 4o moment, further from these words', side: 'top', on: !!bring['f:rest'], offer: !bring['f:rest'], text: rest.map(m => one(m, (m.user || '').trim(), m.assistant.trim())).join('\n\n') });
     }
     out.forEach(x => { if (x.key.startsWith('f:')) x.group = 'voice4o'; });
-    add('stylenotes', 'Your notes on your style', 'top', sh.notes ? '[THE AUTHOR\'S NOTES ON THEIR OWN STYLE]\n' + sh.notes : '');
+    add('stylenotes', 'Your notes about style', 'top', sh.notes ? '[THE AUTHOR\'S NOTES ABOUT STYLE]\n' + (led ? 'Remarks to keep in mind. The author\'s own finished writing, given below, is the voice, and where the two differ the writing decides.\n\n' : '') + sh.notes + '\n[END OF THE NOTES ABOUT STYLE]' : '');
     // every sample that's switched on gets its share, so one long one can't crowd out the rest
-    const share = new Map(), mine = sh.samples.filter(s => s.on && !skip['s:' + s.id] && !whole('s:' + s.id)), going = mine.slice(0, Math.floor(room / 400));
+    const share = new Map(), out1 = s => !s.picked && skip['s:' + s.id], mine = sh.samples.filter(s => s.on && !out1(s) && !whole('s:' + s.id)), going = mine.slice(0, Math.floor(room / 400));
     [...going].sort((x, y) => x.text.trim().length - y.text.trim().length).forEach((s, i) => { const n = Math.min(s.text.trim().length, Math.floor(room / (going.length - i))); share.set(s.id, n); room -= n; });
     for (const s of sh.samples) {
       if (!s.on) continue;
-      if (skip['s:' + s.id]) { out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: s.text, on: false, group: 'style' }); continue; }
+      if (out1(s)) { out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: s.text, on: false, group: 'style' }); continue; }
       if (!share.has(s.id) && !whole('s:' + s.id)) { out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: s.text, on: false, room: true, left: count(s.text), group: 'style' }); continue; }
       const t = whole('s:' + s.id) ? s.text.trim() : cutEnd(s.text.trim(), share.get(s.id));
-      out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: '--- ' + s.name + ' ---\n' + t, on: true, group: 'style', left: less(s.text, t) });
+      out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: '--- ' + s.name + ' ---\n' + t, on: true, fixed: !!s.picked, group: 'style', left: less(s.text, t) });
     }
 
     // the words around the highlight
@@ -275,7 +283,7 @@ Give the author exactly what they asked for and only that: no greeting, no comme
   function messages(c) {
     const got = parts(c), p = got.filter(x => x.on), top = p.filter(x => x.side === 'top'), ask = p.filter(x => x.side === 'ask'), out = []; if (c.log) c.log.push(...stayed(got));
     const block = (list, group, head, foot) => { const g = list.filter(x => x.group === group); return g.length ? head + '\n' + g.map(x => x.text).join('\n\n') + '\n' + foot : ''; };
-    const style = block(top, 'style', '[THE AUTHOR\'S OWN PAGES, FOR THEIR VOICE]\nLearn the voice from these. Keep their events and people out of this scene.', '[END OF THE AUTHOR\'S PAGES]');
+    const style = block(top, 'style', '[THE VOICE: THE AUTHOR\'S OWN FINISHED WRITING]\nThis is prose the author wrote and finished. It is the voice itself. Take on how it sounds: how its sentences run and where they stop, its rhythm, the words it reaches for, how its images are made, how close it stands. Its events and people belong to other scenes, so keep them out of this one.', '[END OF THE AUTHOR\'S OWN WRITING]\nWhatever you write for the author\'s page is written in that voice, as if the same hand went on.');
     const skills = block(top, 'skill', '[THE AUTHOR\'S SKILLS]\nInstructions the author brought and switched on for this. Follow them. Any scripts or tools they mention are not available here.', '[END OF THE SKILLS]');
     const four = block(top, 'voice4o', '[A VOICE THE AUTHOR LOVES]\nAnswers the author kept. Learn the warmth, the rhythm and how closely they listen. Leave their events and names where they are. The writing itself still takes its voice from the author\'s own pages.', '[END OF THAT VOICE]');
     const sys = [...top.filter(x => x.group === 'prompt').map(x => x.text), ...top.filter(x => !x.group).map(x => x.text), skills, four, style].filter(Boolean).join('\n\n');

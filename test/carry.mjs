@@ -5,12 +5,12 @@ const ONE = 'I open the furnace door.\n\nThe glass drowses in its crucible.', id
 const a = await tab({ idb, store: LS }), at = async (h, i) => { const e = h.$('#ed'); e.focus(); e.setSelectionRange(i, i); e.dispatchEvent(new h.w.Event('mouseup', { bubbles: true })); await sleep(10); };
 ok('nothing offered on an empty page', !a.$('#goEnd')); await a.type(ONE); ok('offered at the end of the page', !!a.$('#goEnd'));
 // samples: pasted, from the open page, from files
-await at(a, ONE.length); ok('offered at the cursor', a.$('[data-do=goFrom]')); await a.click('[data-do=goFrom]'); ok('three lengths', a.$$('#askbar [data-do=len]').length === 3); ok('asks for samples', a.text('#cSam') === 'Pick a style to match');
+await at(a, ONE.length); ok('offered at the cursor', a.$('[data-do=goFrom]')); await a.click('[data-do=goFrom]'); ok('three lengths', a.$$('#askbar [data-do=len]').length === 3); ok('asks for samples', a.text('#cSam') === 'Add your writing');
 await a.click('#cSam'); await a.click('#shAddS'); a.set('#fT', 'My salt voice speaks. '.repeat(20)); await a.click('#fS', 80); ok('a sample needs no name', /My salt voice/.test(a.text('#sheetBody .name')));
 await a.click('#shAddS'); await a.click('#fPage'); ok('open page as a sample', a.$('#fT').value === ONE && /My first piece/.test(a.$('#fN').value)); await a.click('#fB');
 const file = (name, data) => ({ name, text: async () => data, arrayBuffer: async () => typeof data === 'string' ? new TextEncoder().encode(data).buffer : data.buffer }), choose = async (h, l) => { const f = h.$('#file'); Object.defineProperty(f, 'files', { value: l, configurable: true }); f.onchange(); await sleep(120); };
 a.$('#file').click = () => {}; await a.click('#shAddS'); a.$('#fFile').click(); await sleep(10); await choose(a, [file('old chapter.docx', a.T.Word.write('Old', [{ title: 'One', text: 'Honey ran down the lintel.' }])), file('letter.txt', 'Dear river, come back.')]); ok('files become samples', /old chapter/.test(a.text('#sheetBody')) && /letter/.test(a.text('#sheetBody')), a.text('#sheetBody').slice(0, 400));
-await a.click('[data-do=closeSheet]'); ok('bar counts them', a.text('#cSam') === 'Sounds like 3 files', a.text('#cSam')); ok('spot is still held', a.S().sel?.point);
+await a.click('[data-do=closeSheet]'); ok('bar counts them', a.text('#cSam') === 'Your writing: 3 samples', a.text('#cSam')); ok('spot is still held', a.S().sel?.point);
 // carry on
 a.set('#own', 'Ilario comes in.'); await a.click('[data-far=paras]'); await a.click('[data-do=ask][data-k=go]'); await a.idle();
 ok('samples go', /My salt voice/.test(last()[0].content) && /Honey ran/.test(last()[0].content) && /Dear river/.test(last()[0].content)); ok('stops where the cursor is', /STOPPING EXACTLY[^\n]*\n[\s\S]*crucible\.\n/.test(ask()) && !/HIGHLIGHTED/.test(ask()), ask()); ok('length and words go', /Three to five paragraphs/.test(ask()) && /Ilario comes in/.test(ask()) && /my own style/.test(ask()));

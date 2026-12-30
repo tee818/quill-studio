@@ -5,11 +5,11 @@
 A page for your own manuscript. Highlight a passage and ask for a metaphor, a description, a rewrite in your style, or anything in your own words. Stand at the end of a page and carry on. Answers wait beside the text, and nothing goes in until you put it in.
 
 - It opens on your documents. New blank page puts you on an empty page with the cursor ready.
-- "Writing to match" holds the files and styles a document should sound like. The writing screen always says which one it follows, and writing on, rewriting and chat all use it.
+- "Samples of your writing" holds your own finished pages, and only those. They are the voice for writing on, rewriting and chat, and the writing screen always says which ones a document follows. "Notes about style", in the menu, is where you say things about style or describe one. Those go along beside the samples, and the samples lead.
 - Your writing, samples, notes and keys stay in your browser. Each ask goes straight from the browser to the model company you choose.
 - Saving only ever adds. Every earlier version of a page can be opened and brought back.
 - "What goes with this" shows an ask before it is sent, and "What was sent" shows the exact words afterwards.
-- When it is opened on the same site as Bloodink, it can read Bloodink's style pages, story bible, keys and models. It never writes there.
+- When it is opened on the same site as Bloodink, it can read Bloodink's samples, story bible, keys and models. It never writes there.
 - Looks, backdrops and pictures are yours to set. Pictures are kept in the browser's own database and go into "save a whole copy". A writing model only sees one when you show it, with Show it something.
 - The picture room makes images through an OpenRouter key, shows a price before each one, and keeps every result. Whether OpenRouter answers picture requests straight from a web page has not been tried yet.
 - Export all, on the first screen and in the menu, makes one zip in the browser: pieces as Word files, everything else as readable text, the pictures, and one file the studio can bring back in. Keys are never in it. "Bring a copy in" takes the zip whole and only adds.
