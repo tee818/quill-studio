@@ -267,3 +267,8 @@ body.talking #player{bottom:calc(330px + env(safe-area-inset-bottom) + var(--kb,
 .now1{background:var(--faint);border-radius:calc(var(--r)*1.2);padding:12px 14px}
 @media(min-width:761px){.homein{padding-top:48px}.homego{gap:14px}#home .big{min-height:132px;padding:20px}.homehead h1{font-size:38px}#homeMark svg{width:68px;height:68px}}
 @media(max-width:400px){.tb{min-width:58px}}
+
+@media(max-width:760px){:root:not([data-kb=up]) #askbar .asks{flex-wrap:wrap;overflow:visible}.tb{flex:1 1 0;max-width:120px}#bar{justify-content:space-around}}
+.tabs button{display:inline-flex;align-items:center}.tabs .only-small{display:none}
+@media(max-width:760px){.tabs .only-small{display:inline-flex}#cModels{display:none}}
+#askbar .bs+.sayrow,#askbar .tray+.sayrow{margin-top:14px}

@@ -10,11 +10,11 @@ W.open = ''; try { W.open = localStorage.getItem(OPENS) || ''; } catch (_) {}
 const keepOpen = s => { W.open = s; try { s ? localStorage.setItem(OPENS, s) : localStorage.removeItem(OPENS); } catch (_) {} };
 // The opening goes with one ask, and stays with that ask each time it is tried again
 const takeOpen = () => { const s = W.open; if (s) { keepOpen(''); drawOpen(); } return s; };
-const openWord = () => W.open ? 'Begins: "' + W.open.replace(/\s+/g, ' ').slice(0, 40) + (W.open.length > 40 ? '…' : '') + '"' : 'Start its sentence';
+const openWord = () => W.open ? 'Begins: "' + W.open.replace(/\s+/g, ' ').slice(0, 40) + (W.open.length > 40 ? '…' : '') + '"' : 'Give it the first words';
 function drawOpen() { const c = $('cOpen'); if (c) { c.textContent = openWord(); c.classList.toggle('lit', !!W.open); } }
 function openingSheet() {
   const ms = chosen(), said = m => { const s = Models.starts(m); return `<li><b>${esc(Models.nameOf(m))}</b> ${s.go ? 'goes on from your very words.' : 'is asked to open with your words, word for word.'}${s.why ? ' ' + esc(s.why) + '.' : ''}</li>`; };
-  sheet('Start its sentence', `<p>Type the first words, and the answer goes on from there. Your words stay at the front of it.</p><textarea class="in" id="opBox" aria-label="The first words of the answer" style="min-height:22vh;font-family:var(--prose)">${esc(W.open)}</textarea><div class="bs"><button class="b p" id="opGo">Use these words</button><button class="b" id="opNo"${W.open ? '' : ' hidden'}>Take them off</button></div>${ms.length ? `<ul class="staylist" style="margin-top:14px">${ms.map(said).join('')}</ul>` : ''}<p class="soft small">They go with your next ask only. If you try that one again, they go along again.</p>`);
+  sheet('Give it the first words', `<p>Type the first words, and the answer goes on from there. Your words stay at the front of it.</p><textarea class="in" id="opBox" aria-label="The first words of the answer" style="min-height:22vh;font-family:var(--prose)">${esc(W.open)}</textarea><div class="bs"><button class="b p" id="opGo">Use these words</button><button class="b" id="opNo"${W.open ? '' : ' hidden'}>Take them off</button></div>${ms.length ? `<ul class="staylist" style="margin-top:14px">${ms.map(said).join('')}</ul>` : ''}<p class="soft small">They go with your next ask only. If you try that one again, they go along again.</p>`);
   const end = s => { keepOpen(s); closeSheet(); drawOpen(); freshBar(); }; $('opBox').focus(); $('opGo').onclick = () => { const s = $('opBox').value.replace(/^\s+/, ''); if (!s.trim()) return $('opBox').focus(); end(s); toast('The next answer starts with your words'); }; $('opNo').onclick = () => end('');
 }
 
