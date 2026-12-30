@@ -137,7 +137,7 @@ const Aloud = (() => {
 // The words being read, found again if the page has been written on since
 function readingAt(pageId, t) { const s = Aloud.spot(pageId); if (!s) return null; let [a, b, src] = s; const w = src.slice(a, b), k = w.length - w.trimEnd().length; b -= k; a += w.length - w.trimStart().length; const want = src.slice(a, b); if (t.slice(a, b) === want) return [a, b]; const at = t.indexOf(want); return at < 0 ? null : [at, at + want.length]; }
 function readPage(from, to) {
-  const t = ed.value, a = from || 0, b = to == null ? t.length : to; Aloud.play(t.slice(a, b), { title: page.title || piece.name || 'This page', id: 'page', page: page.id, off: a, src: t });
+  const t = ed.value, a = from || 0, b = to == null ? t.length : to; Aloud.play(t.slice(a, b), { title: page.title || docName(piece) || 'This page', id: 'page', page: page.id, off: a, src: t });
 }
 
 // ── speaking instead of typing ──

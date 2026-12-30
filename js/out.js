@@ -28,12 +28,12 @@ async function buildExport(tell = () => {}) {
   // the pieces, as Word files
   let lost = 0; const pieceDir = new Map(), had = new Set();
   for (const p of c.pieces) {
-    let nm = cleanName(p.name), k = 2; while (had.has(nm.toLowerCase())) nm = cleanName(p.name) + ' (' + k++ + ')'; had.add(nm.toLowerCase()); pieceDir.set(p.id, nm);
-    tell('Making Word files: ' + p.name); await breath();
+    let nm = cleanName(docName(p)), k = 2; while (had.has(nm.toLowerCase())) nm = cleanName(docName(p)) + ' (' + k++ + ')'; had.add(nm.toLowerCase()); pieceDir.set(p.id, nm);
+    tell('Making Word files: ' + docName(p)); await breath();
     const own = c.pages.filter(g => g.piece === p.id), main = new Set(standing(own.filter(live1))), sets = p.gone ? [[own, 'Put away/Pieces/', nm]] : [[own.filter(x => main.has(x)), 'Pieces/', nm], [own.filter(x => live1(x) && !main.has(x)), 'Other branches/', nm + ', other branches'], [own.filter(x => x.gone), 'Put away/Pieces/', nm + ', pages put away']];
     for (const [l, dir, name] of sets) if (l.length) {
       const g = order(l).map(x => ({ title: x.title + (dir !== 'Pieces/' && x.way && x.way.name ? ' (' + x.way.name + ')' : ''), level: x.level, text: textOf(x) })), pics = await picsOut(g.map(x => x.text), p); lost += pics.lost;
-      put(dir, name, '.docx', Word.write(p.name, g, pics)); if (dir === 'Pieces/') { add('pieces'); add('pages', l.length); } else if (dir === 'Other branches/') add('ways', l.length); else add('away');
+      put(dir, name, '.docx', Word.write(docName(p), g, pics)); if (dir === 'Pieces/') { add('pieces'); add('pages', l.length); } else if (dir === 'Other branches/') add('ways', l.length); else add('away');
     }
     const about = [], sec = (h, t) => { if (t && t.trim()) about.push(h + '\n\n' + t.trim()); };
     sec('Always true for this piece', note(p.notes)); sec('Words to stay away from in this piece', note(p.avoid)); sec('Ideas you kept', (p.keepers || []).filter(live1).map(x => '- ' + x.text).join('\n')); sec('Words on the mood board', (p.mood || []).filter(x => !x.gone && x.text).map(x => '- ' + x.text).join('\n'));

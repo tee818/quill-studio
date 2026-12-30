@@ -52,9 +52,9 @@ const srv = http.createServer(async (q, s) => {
 const channels = new Set();
 class BC { constructor(n) { this.n = n; channels.add(this); } postMessage(d) { const m = structuredClone(d); for (const c of channels) if (c !== this && c.n === this.n && c.idb === this.idb) setTimeout(() => c.onmessage && c.onmessage({ data: m }), 1); } close() { channels.delete(this); } }
 const errors = [];
-export async function tab({ idb = new fidb.IDBFactory(), store = {}, demo, width = 1400, coarse, prep, file = root + 'index.html' } = {}) {
+export async function tab({ idb = new fidb.IDBFactory(), store = {}, demo, width = 1400, coarse, prep, base = root, file = base + 'index.html' } = {}) {
   const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented|Could not parse CSS/.test(e.message)) errors.push(e.message + (e.detail ? ' ' + e.detail.stack : '')); }); vc.on('error', (...a) => errors.push(a.map(x => x && x.stack || x).join(' ')));
-  let html = fs.readFileSync(file, 'utf8'); const srcs = [...html.matchAll(/<script(?: src="(js\/[^"]+)")?>([\s\S]*?)<\/script>/g)].map(m => m[1] ? fs.readFileSync(root + m[1], 'utf8') : m[2]); html = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<link[^>]*>/g, '').replace(/<style>[\s\S]*?<\/style>/, '');
+  let html = fs.readFileSync(file, 'utf8'); const srcs = [...html.matchAll(/<script(?: src="(js\/[^"]+)")?>([\s\S]*?)<\/script>/g)].map(m => m[1] ? fs.readFileSync(base + m[1], 'utf8') : m[2]); html = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<link[^>]*>/g, '').replace(/<style>[\s\S]*?<\/style>/, '');
   const dom = new JSDOM(html, { url: 'https://tee818.github.io/studio/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc }), w = dom.window;
   Object.defineProperty(w, 'innerWidth', { value: width, writable: true }); w.matchMedia = q => ({ matches: /coarse/.test(q) && !!coarse });
   for (const [k, v] of Object.entries(store)) w.localStorage.setItem(k, v);
@@ -71,6 +71,7 @@ export async function tab({ idb = new fidb.IDBFactory(), store = {}, demo, width
   w.eval(srcs.join('\n;\n') + '\n;window.T={Store,Lend,Models,Ask,Word,run:s=>eval(s)};'); await w.eval('window.STUDIO_START'); await sleep(20);
   const $ = q => w.document.querySelector(q), $$ = q => [...w.document.querySelectorAll(q)];
   const h = { w, $, $$, idb, T: w.T, S: () => w.STUDIO(), text: q => ($(q) || {}).textContent || '',
+    go: async (act, ms = 40) => { $('#moreBtn').click(); await sleep(20); const e = $('#sheetBody [data-do=' + act + ']'); if (!e) throw new Error('not in the menu: ' + act); e.click(); await sleep(ms); },
     click: async (q, ms = 30) => { const e = typeof q === 'string' ? $(q) : q; if (!e) throw new Error('no ' + q); e.click(); await sleep(ms); },
     type: async (t, wait = 850) => { const e = $('#ed'); e.focus(); e.value = t; e.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(wait); },
     mark: async t => { const e = $('#ed'), i = e.value.indexOf(t); if (i < 0) throw new Error('no text ' + t); e.focus(); e.setSelectionRange(i, i + t.length); e.dispatchEvent(new w.Event('mouseup', { bubbles: true })); await sleep(10); },

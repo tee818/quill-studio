@@ -37,7 +37,7 @@ Give the author exactly what they asked for and only that: no greeting, no comme
     { id: 'own', name: 'In my words', many: 1, on: 'own', text: '' },
     { id: 'go', name: 'Carry on', many: 2, on: 'point', text: 'Carry the scene on from exactly where it stops, in my own style, so nobody could find the place where my hand left off. Stay in this person, this tense and this minute, and keep the breath of my last lines going. Don\'t say again what is already on the page.' },
     { id: 'write', name: 'Write', many: 1, on: 'point', text: 'Carry the scene on from exactly where it stops, in my own style, so nobody could find the place where my hand left off. Stay in this person, this tense and this minute, and keep the breath of my last lines going. Don\'t say again what is already on the page.' },
-    { id: 'next3', name: 'Where next?', many: 3, on: 'point', text: 'Give me three directions this scene could go from exactly here. Each one comes out of what these people want and hide, each one changes something, and the three pull different ways. Say each in one or two plain sentences, as a direction for me and not as prose.' },
+    { id: 'next3', name: 'Ideas for what\'s next', many: 3, on: 'point', text: 'Give me three directions this scene could go from exactly here. Each one comes out of what these people want and hide, each one changes something, and the three pull different ways. Say each in one or two plain sentences, as a direction for me and not as prose.' },
     { id: 'open', name: 'Open it up', many: 2, on: 'mark', text: 'Open up what I highlighted: the same moment, the same events, slowed down until it can be lived through. Stay with it breath by breath, with what the body and the room are doing that the short version stepped over. About three times the length.' },
     { id: 'restyle', name: 'Rewrite in another style', many: 2, on: 'mark', text: 'Rewrite what I highlighted in the style that leads this ask. The same moment and the same meaning, built again from the ground up the way that style would build it: its sentences, its pace, what it notices, the kind of word it reaches for.' },
     { id: 'chat', name: 'Chat', many: 1, on: 'talk', text: 'This is an open conversation with me about this piece. Here you may answer, wonder, disagree and ask me things. Talk like someone who has read every line and wants the piece to become what it is trying to be. Go by the page as it stands now, and say so when something isn\'t in what you were given. When I ask for prose, give the prose itself, ready to stand on the page.' },
@@ -164,9 +164,10 @@ Give the author exactly what they asked for and only that: no greeting, no comme
     const every = c.whole || bring['*'];
     let room = every ? Infinity : Math.min(c.styleRoom || Lend.now.styleRoom || 24000, small ? STYLE_SMALL : Infinity);
     if (c.lead) {
-      const l = c.lead, pg = String(l.pages || '').trim(), t = whole('lead') ? pg : cutEnd(pg, room);
+      const l = c.lead; if (l.mine) add('lead', 'The style that leads: your own pages', 'top', '[THE STYLE THAT LEADS THIS ASK: THE AUTHOR\'S OWN]\nFor this one, the author\'s own pages, given here, are the style to write in.' + (l.how ? '\n\nThe author adds:\n' + String(l.how).trim() : '') + '\n[END OF THE STYLE]', true); else {
+      const pg = String(l.pages || '').trim(), t = whole('lead') ? pg : cutEnd(pg, room);
       add('lead', 'The style that leads: ' + l.name, 'top', '[THE STYLE THAT LEADS THIS ASK: ' + l.name.toUpperCase() + ']\nFor this one, this style leads in place of the author\'s own pages.' + (l.how ? '\n\nIn the author\'s words, the style is:\n' + String(l.how).trim() : '') + (t ? '\n\nA page of it. Learn the voice from this and keep its events and people out of the scene.\n' + t : '') + '\n[END OF THE STYLE]', true, less(pg, t));
-      sh.samples = []; sh.notes = '';
+      sh.samples = []; sh.notes = ''; }
     }
     if (c.fouro && !is4o(c.model)) {
       const list = Lend.now.moments || [], close = nearest(list, [c.say, c.quote, c.talk, c.text.slice(c.a, c.b)].filter(Boolean).join('\n'), 2), rest = list.filter(m => !close.includes(m)), hold = (t, max, k) => whole(k) ? t.trim() : cutEnd(t.trim(), max);

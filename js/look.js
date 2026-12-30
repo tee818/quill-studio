@@ -62,7 +62,7 @@ function look(trial) {
 }
 
 // ── backdrops: this page's own, or the piece's, or everywhere ──
-const WHERE = [['page', 'This page'], ['piece', 'This whole piece'], ['all', 'Everywhere']];
+const WHERE = [['page', 'This page'], ['piece', 'This whole document'], ['all', 'Everywhere']];
 const dropAt = w => w === 'page' ? page && page.drop : w === 'piece' ? piece && piece.drop : set.drop;
 const dropNow = () => { for (const [w] of WHERE) { const d = dropAt(w); if (d && (d.none || shot(d.id))) return d.none ? null : d; } return null; };
 let dropShown = '';
