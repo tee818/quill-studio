@@ -264,6 +264,11 @@ body.talking #player{bottom:calc(330px + env(safe-area-inset-bottom) + var(--kb,
 .place{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;text-align:left;color:var(--ink);font-size:16px}.place svg{color:var(--hot);width:24px;height:24px}.place span{flex:1}.place b{display:block;font-weight:600}.place small{display:block;color:var(--soft);font-size:14px;line-height:1.35}
 .place1{margin:0;border-top:1px solid var(--line)}.place1>summary::before{order:9;margin-right:6px}.place1[open]{padding-bottom:10px}.place1 .row{margin-left:38px}.place1 .row:last-child{border-bottom:0}
 .find1{border:1px solid var(--line);border-radius:calc(var(--r)*1.4);padding:0 16px;margin-bottom:12px;background:var(--card)}
+.noroom{color:var(--hot);font-weight:600}.row .goes1{color:var(--ink)}
+.pilefind{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.pilefind input{flex:1 1 220px;width:auto}.pilefind select{flex:0 1 auto;width:auto}
+.tickbox,.tickbox0{width:24px;height:24px;flex:none;margin:0 2px;accent-color:var(--hot)}
+.pilebar{position:sticky;bottom:-24px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;background:var(--desk);border-top:1px solid var(--line);padding:12px 0 26px;margin-bottom:-24px}
+#fGo summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .now1{background:var(--faint);border-radius:calc(var(--r)*1.2);padding:12px 14px}
 @media(min-width:761px){.homein{padding-top:48px}.homego{gap:14px}#home .big{min-height:132px;padding:20px}.homehead h1{font-size:38px}#homeMark svg{width:68px;height:68px}}
 @media(max-width:400px){.tb{min-width:58px}}

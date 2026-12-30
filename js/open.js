@@ -72,7 +72,8 @@ const Open = (() => {
   const leftSaid = p => (p.left || []).map(x => { const [a, b] = x.what.split('|'); return x.many + ' ' + (x.many === 1 ? a + (b || '').replace(/^\S+/, '') : b ? a + b : a + 's'); }).join(', ');
   async function many(files) {
     const got = [], notes = [];
-    for (const f of files) try {
+    let n = 0; for (const f of files) try {
+      if (++n % 5 === 0 && files.length > 5) toast(`Reading file ${n} of ${files.length}`);
       const p = await paras(f, t => toast(t)); if (!Word.whole(p).trim()) { notes.push(f.name + ' has no words in it.'); continue; }
       const l = leftSaid(p), b = bareSaid(p); if (l) notes.push(`${f.name}: not brought in: ${l}.`); if (b) notes.push(f.name + ': ' + b + '.'); got.push({ f, name: f.name.replace(/\.\w+$/, ''), paras: p, text: Word.whole(p).trim(), left: (p.left || []).filter(x => x.text) });
     } catch (e) { notes.push(f.name + ' didn\'t come in: ' + (e.message || 'this file couldn\'t be opened').replace(/\.$/, '') + '.'); }

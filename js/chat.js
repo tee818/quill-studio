@@ -90,7 +90,7 @@ function roomSoon() {
   }, 350);
 }
 function roomSheet() {
-  sheet('Room', `<p>Long pages, samples and story bible entries go in helpings, so an ask stays quick and doesn't cost much. Whatever stays behind is named under the answer.</p><label class="tick"><input class="sw" type="checkbox" id="rAll" ${set.whole ? 'checked' : ''}>Always send everything whole</label><p class="soft small">Then nothing you've switched on is shortened, and no older message of a chat stays behind. Each ask costs more, and a model with a short memory may turn a very long one away. It says so if it does.</p><div class="bs"><button class="b" data-do="goesHere">See what goes with the next one</button><button class="b" data-do="shelf">Samples and story bible</button></div>`);
+  sheet('Room', `<p>Long pages, samples and story bible entries go in helpings, so an ask stays quick and doesn't cost much. Whatever stays behind is named under the answer.</p><label class="tick"><input class="sw" type="checkbox" id="rAll" ${set.whole ? 'checked' : ''}>Always send everything whole</label><p class="soft small">Then nothing you've switched on is shortened, and no older message of a chat stays behind. Each ask costs more. If one is more than a model can hold and we know its size, you're asked before anything is sent. Otherwise the model may turn it away, and says so.</p><div class="bs"><button class="b" data-do="goesHere">See what goes with the next one</button><button class="b" data-do="shelf">Samples and story bible</button></div>`);
   $('rAll').onchange = async () => { await keepSet({ whole: $('rAll').checked }); toast(set.whole ? 'Everything goes whole from now on' : 'Long ones go in helpings again'); roomSoon(); };
 }
 function goes(first) {

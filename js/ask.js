@@ -72,6 +72,26 @@ Give the author exactly what they asked for and only that: no greeting, no comme
     const m = s.match(/[.!?]["”’]?\s+/); if (m && m.index < max * .5) return s.slice(m.index + m[0].length);
     i = s.indexOf(' '); return i >= 0 ? s.slice(i + 1) : s;
   }
+  // Room for the samples. "All of it" is a number no shelf will reach, so that a saved copy can carry it.
+  const EVERY = 1e9, GAP = '\n\n[…]\n\n', roomFor = (model, want) => { const r = want || Lend.now.styleRoom || 24000; return r >= EVERY ? Infinity : Math.min(r, Models.small(model) ? STYLE_SMALL : Infinity); };
+  // A piece too long for its share goes as whole passages from across it: how it opens, places along the way,
+  // and how it ends. The same piece and share always give the same passages.
+  function passages(text, max) {
+    const t = String(text || '').trim(); if (t.length <= max) return [t];
+    const many = Math.max(1, Math.min(6, Math.floor(max / 1200), 1 + Math.floor((t.length - max) / 600))), each = Math.floor((max - (many - 1) * GAP.length) / many), out = []; let end = 0;
+    const fresh = at => { const s = t.slice(at, at + each * .6), p = /\n\s*\n\s*/.exec(s), l = p || /[.!?]["”’]?\s+/.exec(s) || /\s+/.exec(s); return l ? at + l.index + l[0].length : at; };
+    for (let i = 0; i < many; i++) {
+      if (i && i === many - 1) { out.push(cutStart(t.slice(end), each).trim()); break; }
+      const at = i ? Math.max(end, fresh(Math.round(i * (t.length - each) / (many - 1)))) : 0, s = cutEnd(t.slice(at), each); out.push(s.trim()); end = at + s.length;
+    }
+    return out.filter(Boolean);
+  }
+  // What each switched-on sample sends when they share this much room. Short ones go whole and leave the rest to the long ones.
+  function helpings(list, room) {
+    const out = new Map(), going = list.slice(0, Math.floor(room / 400));
+    [...going].sort((x, y) => x.text.trim().length - y.text.trim().length).forEach((s, i) => { const l = passages(s.text, Math.floor(room / (going.length - i))), text = l.join(GAP); room -= text.length; out.set(s.id, { text, list: l, left: l.length === 1 ? less(s.text, text) : Math.max(1, count(s.text) - l.reduce((n, x) => n + count(x), 0)) }); });
+    return out;
+  }
   const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // Where a name stands in a text, as a whole word, whatever its capitals. -1 if it doesn't.
   function namedAt(entry, text, last) {
@@ -162,7 +182,7 @@ Give the author exactly what they asked for and only that: no greeting, no comme
 
     // the author's own writing is the voice. It leads every ask, unless they picked another style for this one ask
     const every = c.whole || bring['*'];
-    let room = every ? Infinity : Math.min(c.styleRoom || Lend.now.styleRoom || 24000, small ? STYLE_SMALL : Infinity);
+    let room = c.fit != null ? c.fit : every ? Infinity : roomFor(c.model, c.styleRoom); const wholeS = k => c.fit == null && whole(k);
     if (c.lead) {
       const l = c.lead; if (l.mine) add('lead', 'The style you picked: your own', 'top', '[THE STYLE THAT LEADS THIS ASK: THE AUTHOR\'S OWN]\nFor this one, write in the voice of the author\'s own finished writing, given here.' + (l.how ? '\n\nThe author adds:\n' + String(l.how).trim() : '') + '\n[END OF THE STYLE]', true); else {
       const pg = String(l.pages || '').trim(), t = whole('lead') ? pg : cutEnd(pg, room);
@@ -187,14 +207,13 @@ Give the author exactly what they asked for and only that: no greeting, no comme
     out.forEach(x => { if (x.key.startsWith('f:')) x.group = 'voice4o'; });
     add('stylenotes', 'Your notes about style', 'top', sh.notes ? '[THE AUTHOR\'S NOTES ABOUT STYLE]\n' + (led ? 'Remarks to keep in mind. The author\'s own finished writing, given below, is the voice, and where the two differ the writing decides.\n\n' : '') + sh.notes + '\n[END OF THE NOTES ABOUT STYLE]' : '');
     // every sample that's switched on gets its share, so one long one can't crowd out the rest
-    const share = new Map(), out1 = s => !s.picked && skip['s:' + s.id], mine = sh.samples.filter(s => s.on && !out1(s) && !whole('s:' + s.id)), going = mine.slice(0, Math.floor(room / 400));
-    [...going].sort((x, y) => x.text.trim().length - y.text.trim().length).forEach((s, i) => { const n = Math.min(s.text.trim().length, Math.floor(room / (going.length - i))); share.set(s.id, n); room -= n; });
+    const out1 = s => !s.picked && skip['s:' + s.id], share = helpings(sh.samples.filter(s => s.on && !out1(s) && !wholeS('s:' + s.id)), room);
     for (const s of sh.samples) {
       if (!s.on) continue;
       if (out1(s)) { out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: s.text, on: false, group: 'style' }); continue; }
-      if (!share.has(s.id) && !whole('s:' + s.id)) { out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: s.text, on: false, room: true, left: count(s.text), group: 'style' }); continue; }
-      const t = whole('s:' + s.id) ? s.text.trim() : cutEnd(s.text.trim(), share.get(s.id));
-      out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: '--- ' + s.name + ' ---\n' + t, on: true, fixed: !!s.picked, group: 'style', left: less(s.text, t) });
+      if (!share.has(s.id) && !wholeS('s:' + s.id)) { out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: s.text, on: false, room: true, left: count(s.text), group: 'style' }); continue; }
+      const h = share.get(s.id) || { text: s.text.trim(), list: [], left: 0 };
+      out.push({ key: 's:' + s.id, title: s.name, side: 'top', text: '--- ' + s.name + ' ---\n' + h.text, on: true, fixed: !!s.picked, group: 'style', left: h.left, gaps: h.list.length > 1 });
     }
 
     // the words around the highlight
@@ -281,9 +300,9 @@ Give the author exactly what they asked for and only that: no greeting, no comme
 
   // The messages themselves
   function messages(c) {
-    const got = parts(c), p = got.filter(x => x.on), top = p.filter(x => x.side === 'top'), ask = p.filter(x => x.side === 'ask'), out = []; if (c.log) c.log.push(...stayed(got));
+    const got = parts(c), p = got.filter(x => x.on), top = p.filter(x => x.side === 'top'), ask = p.filter(x => x.side === 'ask'), out = [], mine = top.filter(x => x.group === 'style'); if (c.log) { c.log.push(...stayed(got)); c.log.style = mine.reduce((n, x) => n + x.text.length + 2, 0); c.log.styles = mine.length; }
     const block = (list, group, head, foot) => { const g = list.filter(x => x.group === group); return g.length ? head + '\n' + g.map(x => x.text).join('\n\n') + '\n' + foot : ''; };
-    const style = block(top, 'style', '[THE VOICE: THE AUTHOR\'S OWN FINISHED WRITING]\nThis is prose the author wrote and finished. It is the voice itself. Take on how it sounds: how its sentences run and where they stop, its rhythm, the words it reaches for, how its images are made, how close it stands. Its events and people belong to other scenes, so keep them out of this one.', '[END OF THE AUTHOR\'S OWN WRITING]\nWhatever you write for the author\'s page is written in that voice, as if the same hand went on.');
+    const style = block(top, 'style', '[THE VOICE: THE AUTHOR\'S OWN FINISHED WRITING]\nThis is prose the author wrote and finished. It is the voice itself. Take on how it sounds: how its sentences run and where they stop, its rhythm, the words it reaches for, how its images are made, how close it stands. Its events and people belong to other scenes, so keep them out of this one.' + (mine.some(x => x.gaps) ? ' Where […] stands, some of a piece was left out here. That mark isn\'t the author\'s, so never write it.' : ''), '[END OF THE AUTHOR\'S OWN WRITING]\nWhatever you write for the author\'s page is written in that voice, as if the same hand went on.');
     const skills = block(top, 'skill', '[THE AUTHOR\'S SKILLS]\nInstructions the author brought and switched on for this. Follow them. Any scripts or tools they mention are not available here.', '[END OF THE SKILLS]');
     const four = block(top, 'voice4o', '[A VOICE THE AUTHOR LOVES]\nAnswers the author kept. Learn the warmth, the rhythm and how closely they listen. Leave their events and names where they are. The writing itself still takes its voice from the author\'s own pages.', '[END OF THAT VOICE]');
     const sys = [...top.filter(x => x.group === 'prompt').map(x => x.text), ...top.filter(x => !x.group).map(x => x.text), skills, four, style].filter(Boolean).join('\n\n');
@@ -326,5 +345,5 @@ Give the author exactly what they asked for and only that: no greeting, no comme
   }
   const clean = s => s.replace(/^\s*(?:\*\*)?(?:version|option)\s+\w+(?:\*\*)?\s*:?\s*\n/i, '').replace(/^\s*(?:\*\*)?\d{1,2}[.)](?:\*\*)?\s+/, '').trim();
 
-  return { full, castWords, GUIDE, KINDS, FAR, SENSES, MOODS, listOf, avoided, slips, turnsFor, lines, parts, messages, next, options, shelf, wordsOf, namedAt, cutEnd, cutStart, noteOf, is4o, carried, stayed, count };
+  return { full, castWords, GUIDE, KINDS, FAR, SENSES, MOODS, listOf, avoided, slips, turnsFor, lines, parts, messages, next, options, shelf, wordsOf, namedAt, cutEnd, cutStart, EVERY, roomFor, passages, helpings, noteOf, is4o, carried, stayed, count };
 })();

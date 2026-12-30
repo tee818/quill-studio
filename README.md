@@ -5,7 +5,7 @@
 A page for your own manuscript. Highlight a passage and ask for a metaphor, a description, a rewrite in your style, or anything in your own words. Stand at the end of a page and carry on. Answers wait beside the text, and nothing goes in until you put it in.
 
 - It opens on your documents. New blank page puts you on an empty page with the cursor ready.
-- "Samples of your writing" holds your own finished pages, and only those. They are the voice for writing on, rewriting and chat, and the writing screen always says which ones a document follows. "Notes about style", in the menu, is where you say things about style or describe one. Those go along beside the samples, and the samples lead.
+- "Samples of your writing" holds your own finished pages, and only those. They are the voice for writing on, rewriting and chat, and the writing screen always says which ones a document follows. "Notes about style", in the menu, is where you say things about style or describe one. Those go along beside the samples, and the samples lead. Put in as many samples as you like, many files at once. Each one says how much of it goes with an ask, a long one goes as whole passages from its start, its middle and its end, and with "All of it" you're asked first when a model can't hold everything.
 - Your writing, samples, notes and keys stay in your browser. Each ask goes straight from the browser to the model company you choose.
 - Saving only ever adds. Every earlier version of a page can be opened and brought back.
 - "What goes with this" shows an ask before it is sent, and "What was sent" shows the exact words afterwards.

@@ -124,6 +124,12 @@ const Models = (() => {
     return !!(extra.get(id) || {}).small;
   }
 
+  // How much a model can hold at once, in tokens, where that is known. OpenRouter's own list says it for its models
+  function holds(id) {
+    id = route(id); if (extra.has(id)) return extra.get(id).room || null; if (/^mine:/.test(id)) { const m = one(id); return m ? parseInt(m.room) || 32768 : null; }
+    if (/^(featherless|tinker):/.test(id)) return 32768; return ((big || []).find(m => m.id === id) || {}).room || null;
+  }
+
   function target(id) {
     const json = { 'Content-Type': 'application/json' };
     if (/^azure:/.test(id)) {
@@ -353,7 +359,7 @@ const Models = (() => {
   }
   // The public list of models on OpenRouter. No key goes with this look-up.
   let big = null;
-  async function browse() { if (big) return big; const r = await fetch('https://openrouter.ai/api/v1/models'); if (!r.ok) throw new Error('OpenRouter didn\'t answer'); const d = await r.json(); big = (d.data || []).map(m => ({ id: String(m.id), name: String(m.name || m.id), takes: Array.isArray(m.supported_parameters) ? m.supported_parameters.map(String) : null })); return big; }
+  async function browse() { if (big) return big; const r = await fetch('https://openrouter.ai/api/v1/models'); if (!r.ok) throw new Error('OpenRouter didn\'t answer'); const d = await r.json(); big = (d.data || []).map(m => ({ id: String(m.id), name: String(m.name || m.id), room: parseInt(m.context_length) || 0, takes: Array.isArray(m.supported_parameters) ? m.supported_parameters.map(String) : null })); return big; }
 
-  return { mine, one, same, readCode, withCode, card, times, long, list, nameOf, small, body, send, browse, sieve, extra, key, starts, dialsFor, DIALS, wanted, begun, onRouter, cold, has: () => list().length > 0, get own() { return own; }, set own(v) { own = v || {}; } };
+  return { mine, one, same, readCode, withCode, card, times, long, list, nameOf, small, holds, body, send, browse, sieve, extra, key, starts, dialsFor, DIALS, wanted, begun, onRouter, cold, has: () => list().length > 0, get own() { return own; }, set own(v) { own = v || {}; } };
 })();

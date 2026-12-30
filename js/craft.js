@@ -89,8 +89,8 @@ async function writeScene() {
 // An ask that reports back to a sheet. It is kept with the page's asks like any other.
 async function quietAsk(k, said, o = {}) {
   const ms = chosen(); if (!ms.length) { setup(); return { text: '' }; } await save(); const now = Date.now(), at = o.text != null ? o.text.length : spot(), n = { id: Store.uid('a'), page: (o.page || page).id, piece: piece.id, made: now, at: now, a: at, b: at, passage: '', now: '', ver: known, point: true, lead: leadAt(o.text ?? ed.value, at), turns: [] };
-  const t = newTurn(n, k, said, { skip: {} }); if (n.page === page.id) asks.unshift(n); let r = null; const log = [], msgs = o.text != null ? Ask.messages(ctx(kindOf(t), { a: 0, b: o.text.length, text: o.text, page: o.page || page, prior: '', say: said, many: 1, model: ms[0], log })) : null;
-  await begin(n, t, ms[0], { started: x => { r = x; }, ...(msgs && { messages: msgs, stay: log }) }); return r;
+  const t = newTurn(n, k, said, { skip: {} }); if (n.page === page.id) asks.unshift(n); let r = null; const make = o.text != null ? log => Ask.messages(ctx(kindOf(t), { a: 0, b: o.text.length, text: o.text, page: o.page || page, prior: '', say: said, many: 1, model: ms[0], log })) : undefined;
+  await begin(n, t, ms[0], { started: x => { r = x; }, make }); return r;
 }
 
 // ── what happened on earlier pages ──
