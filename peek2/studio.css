@@ -268,7 +268,8 @@ body.talking #player{bottom:calc(330px + env(safe-area-inset-bottom) + var(--kb,
 @media(min-width:761px){.homein{padding-top:48px}.homego{gap:14px}#home .big{min-height:132px;padding:20px}.homehead h1{font-size:38px}#homeMark svg{width:68px;height:68px}}
 @media(max-width:400px){.tb{min-width:58px}}
 
-@media(max-width:760px){:root:not([data-kb=up]) #askbar .asks{flex-wrap:wrap;overflow:visible}.tb{flex:1 1 0;max-width:120px}#bar{justify-content:space-around}}
+@media(max-width:760px){:root:not([data-kb=up]) #askbar .asks{flex-wrap:wrap;overflow:visible}#bar .tb{flex:1 1 0;max-width:120px}#bar{justify-content:space-around}}
 .tabs button{place-items:center;place-content:center}
 @media(max-width:760px){#cModels{display:none}}
 #askbar .bs+.sayrow,#askbar .tray+.sayrow{margin-top:14px}
+@media(max-width:760px){:root:not([data-kb=up]) #qStrip:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));overflow:visible}#qStrip .qb{padding-inline:2px}}
