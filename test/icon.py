@@ -1,83 +1,123 @@
-# Draws the Quill Studio logo, a feather curled into a Q, and saves the app icons. Run from the app's folder; needs cairosvg and Pillow.
-import re
-S=''
-import math,cairosvg
+# Draws the Quill Studio logo, a red plume with a cut nib, and saves the app's icons. Run from the app's folder; needs cairosvg and Pillow.
+import math,random,re,io,cairosvg
 from PIL import Image
-def pt(c,r,a): a=math.radians(a);return c[0]+r*math.cos(a),c[1]+r*math.sin(a)
-def F(P): return ' '.join(f'{x:.1f} {y:.1f}' for x,y in P)
-def thin(P,e=.12):
-    if len(P)<3:return P
-    a,b=P[0],P[-1];dx,dy=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dy) or 1
-    D=[abs(dx*(a[1]-p[1])-dy*(a[0]-p[0]))/l if math.hypot(dx,dy)>1 else math.hypot(p[0]-a[0],p[1]-a[1]) for p in P];k=max(range(len(P)),key=D.__getitem__)
-    return [a,b] if D[k]<e else thin(P[:k+1],e)[:-1]+thin(P[k:],e)
-def poly(P):
-    P=thin(P);return 'M'+F(P[:1])+'L'+F(P[1:])+'Z'
-def nrm(P,i):
-    a=P[max(0,i-1)];b=P[min(len(P)-1,i+1)];dx,dy=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dy) or 1;return dx/l,dy/l
-def spine():
-    c=(244,236);S=[];N=200
+def lerp(a,b,u): return a+(b-a)*u
+def mix(c1,c2,u):
+    u=max(0,min(1,u));a=[int(c1[i:i+2],16) for i in(1,3,5)];b=[int(c2[i:i+2],16) for i in(1,3,5)]
+    return '#'+''.join('%02x'%round(lerp(x,y,u)) for x,y in zip(a,b))
+def ramp(cs,u):
+    u=max(0,min(.9999,u))*(len(cs)-1);i=int(u);return mix(cs[i],cs[i+1],u-i)
+class Spine:
+    """smooth curve through points (catmull-rom), sampled evenly by length"""
+    def __init__(s,pts,n=600):
+        p=[(2*pts[0][0]-pts[1][0],2*pts[0][1]-pts[1][1])]+pts+[(2*pts[-1][0]-pts[-2][0],2*pts[-1][1]-pts[-2][1])]
+        q=[]
+        for i in range(1,len(p)-2):
+            for k in range(200):
+                u=k/200;a,b,c,d=p[i-1:i+3]
+                q.append(tuple(.5*(2*b[j]+(c[j]-a[j])*u+(2*a[j]-5*b[j]+4*c[j]-d[j])*u*u+(3*b[j]-a[j]-3*c[j]+d[j])*u**3) for j in(0,1)))
+        q.append(pts[-1]);L=[0]
+        for a,b in zip(q,q[1:]):L.append(L[-1]+math.dist(a,b))
+        s.len=L[-1];s.p=[];j=0
+        for k in range(n+1):
+            w=L[-1]*k/n
+            while j<len(L)-2 and L[j+1]<w:j+=1
+            u=(w-L[j])/max(1e-9,L[j+1]-L[j]);s.p.append((lerp(q[j][0],q[j+1][0],u),lerp(q[j][1],q[j+1][1],u)))
+        s.n=n
+    def at(s,t):
+        x=max(0,min(1,t))*s.n;i=min(s.n-1,int(x));u=x-i;return lerp(s.p[i][0],s.p[i+1][0],u),lerp(s.p[i][1],s.p[i+1][1],u)
+    def ang(s,t):
+        a=s.at(max(0,t-.01));b=s.at(min(1,t+.01));return math.atan2(b[1]-a[1],b[0]-a[0])
+def blade(p0,a0,a1,L,w,col,op=1):
+    """one barb: leaves at angle a0, bends to a1, tapering"""
+    x,y=p0;m=(x+math.cos(a0)*L*.5,y+math.sin(a0)*L*.5);e=(m[0]+math.cos(a1)*L*.5,m[1]+math.sin(a1)*L*.5)
+    nx,ny=-math.sin(a0)*w/2,math.cos(a0)*w/2
+    return '<path d="M%.1f %.1fQ%.1f %.1f %.1f %.1fQ%.1f %.1f %.1f %.1fZ" fill="%s"%s/>'%(x+nx,y+ny,m[0]+nx,m[1]+ny,e[0],e[1],m[0]-nx,m[1]-ny,x-nx,y-ny,col,'' if op==1 else ' opacity="%.2f"'%op)
+def feather(sp,wid,v0=.24,cols=None,lite=None,shaft=('#fff1e6','#d99a92'),sw=15,seed=1,n=260,bw=1.0,splits=((),()),down=True,lean=(.62,.95),wl=1,wr=1,nib=True,ink=None,tipcut=60,tuft=.094,downcol='#f7b9b4'):
+    r=random.Random(seed);o=[]
+    prof=lambda u:(math.sin(math.pi*min(1,u/.42)/2)**.75 if u<.42 else (max(0,1-((u-.42)/.58)**1.45))**.8)
+    env=lambda v:0 if v>=1 else max(0,v)**.66*(1-v)**.74/.615
+    def barbs(side,over):
+        k=wl if side<0 else wr;cc=cols[0 if side<0 else 1]
+        for i in range(n):
+            u=(i+.5)/n;t=lerp(v0,.992,u);a=sp.ang(t)
+            le=lerp(lean[1],lean[0],u**.8)*(1-.74*max(0,(u-.45)/.55)**1.25) # angle from the shaft, closes to the tip
+            m=max(.1,le-.1);lo,hi=0,wid*3          # length that lands the tip on the feather's outline
+            for _ in range(24):
+                L=(lo+hi)/2;v=(t+L*math.cos(m)/sp.len-v0)/(1.045-v0)
+                if L*math.sin(m)<wid*k*env(v):lo=L
+                else:hi=L
+            gap=0
+            for c,h in splits[0 if side<0 else 1]:   # a split: barbs either side lean apart
+                d=u-c
+                if abs(d)<.05: gap+=h*(1-abs(d)/.05)*(1 if d>0 else -1)
+                if abs(d)<.02: L*=.86+.14*abs(d)/.02
+            L*=1+r.uniform(-.045,.03)*(1 if u>.12 else 3)
+            a0=a+side*(le+.12-gap*.45);a1=a+side*(le-.42*min(1,le/.6)-gap*.8)
+            shade=.5+.28*math.sin(u*n*.9+side)+r.uniform(-.25,.25)
+            c=ramp(cc,.12+.76*u+(shade-.5)*.34)
+            w=sp.len*(.992-v0)/n*2.7*bw
+            if over:
+                if r.random()<.55:continue
+                o.append(blade(sp.at(t),a0,a1,L*r.uniform(.6,.97),w*.33,lite if r.random()<.55 else mix(cc[0],'#1a0208',.45),r.uniform(.25,.6)))
+            else:o.append(blade(sp.at(t),a0,a1,L,w,c))
+    if down:
+        for i in range(230):
+            u=r.random();side=1 if i%2 else -1;t=lerp(v0-.06,v0+.09,u);a=sp.ang(t)
+            L=wid*lerp(.26,.62,u)*r.uniform(.6,1.1);x=[sp.at(t)];b=a+side*r.uniform(.75,1.5);cur=-side*r.uniform(-.03,.13)
+            for q in range(9):
+                x.append((x[-1][0]+math.cos(b)*L/9,x[-1][1]+math.sin(b)*L/9));b+=cur+r.uniform(-.09,.09)
+            o.append('<path d="M'+'L'.join('%.1f %.1f'%z for z in x)+'" fill="none" stroke="%s" stroke-width="%.1f" stroke-linecap="round" stroke-linejoin="round" opacity="%.2f"/>'%(mix(downcol,cols[0][1],r.random()*.8),r.uniform(1.1,2.3),r.uniform(.35,.8)))
+    for s in(-1,1):barbs(s,0)
+    if lite:
+        for s in(-1,1):barbs(s,1)
+    for i in range(26):
+        u=i/25-.5;t=.975;a=sp.ang(.97);x,y=sp.at(t);c=ramp(cols[0 if u<0 else 1],.86+r.uniform(-.1,.12))
+        o.append(blade((x,y),a+u*1.1,a-u*.25,sp.len*tuft*(1-.53*abs(u))*r.uniform(.9,1.05),sp.len*.006*bw*(260/max(60,n))**.3,c))
+    # shaft
+    A=[];B=[];N=90;t0=0
     for i in range(N+1):
-        t=i/N;S.append(pt(c,122-20*(1-t)**3*0+8*math.sin(math.pi*t),70-t*328))   # tip low on the right, round the top, to just past the bottom
-    e=S[-1];d=nrm(S,N);end=(362,374);c1=(e[0]+d[0]*66,e[1]+d[1]*66);c2=(end[0]-40,end[1]-36);Q=[]
-    for i in range(1,61):
-        t=i/60;u=1-t;Q.append(tuple(u**3*e[k]+3*u*u*t*c1[k]+3*u*t*t*c2[k]+t**3*end[k] for k in(0,1)))
-    return S+Q,N
-def nibred(q,w):
-    # the point has just come out of the ink
-    f=lambda u,m:w*m*((1-u)**3*1.6+3*u*(1-u)**2*1.45+3*u*u*(1-u)*.5);g=lambda u:(1-u)**3*20+3*u*(1-u)**2*40+3*u*u*(1-u)*58+u**3*84
-    U=[.62+.38*v/12 for v in range(13)];return poly([q(g(u),f(u,1)) for u in U]+[q(g(u),f(u,-1)) for u in U[::-1]])
-def build(cuts=((.24,.6),(.47,.72),(.7,.62)),incuts=((.36,.62),(.6,.66)),bk=((22,7),(15,6)),out=46,inn=52,sw=(5,15),nib=True):
-    P,N=spine();n=N+6;O=[];I=[];sp=P[:n]
-    prof=lambda t:(math.sin(math.pi*t**.78)**.8*(1-math.exp(-t/.09))**.8) if 0<t<1 else 0
-    for i in range(n):
-        t=i/(n-1);w=prof(t);d=nrm(P,i);nx,ny=d[1],-d[0];x,y=P[i]
-        O.append((x-nx*-out*w,y-ny*-out*w));I.append((x-nx*inn*w,y-ny*inn*w))
-    def notch(E,cs,back,gap):
-        E=list(E);R=[];j=0;m={}
-        for t,dep in cs:
-            i=int(t*(n-1));k=i+back          # the slit runs back toward the nib, the way barbs part
-            b=(P[k][0]+(E[k][0]-P[k][0])*(1-dep),P[k][1]+(E[k][1]-P[k][1])*(1-dep));m[i]=(b,min(n-1,i+gap))
-        i=0
-        while i<n:
-            R.append(E[i])
-            if i in m:
-                b,j=m[i];z=E[j];c=((E[i][0]+b[0])/2+(b[0]-sp[i][0])*0,(E[i][1]+b[1])/2)
-                # both lips of the slit bow a little, so it reads as parted barbs and not a cut
-                mid=E[(i+j)//2+4 if (i+j)//2+4<n else n-1];bow=lambda p,q,f:[(p[0]*(1-u)**2+2*u*(1-u)*((p[0]+q[0])/2*(1-f)+mid[0]*f)+q[0]*u*u,p[1]*(1-u)**2+2*u*(1-u)*((p[1]+q[1])/2*(1-f)+mid[1]*f)+q[1]*u*u) for u in(.25,.5,.75,1)]
-                R+=bow(E[i],b,.35)+bow(b,z,.2)[:-1];i=j
-            else:i+=1
-        return R
-    O=notch(O,incuts,*bk[0]);I=notch(I,cuts,*bk[1])
-    # shaft: a tapering ribbon, thin at the tip, full at the quill end
-    L=[];R=[];a=18;M=len(P)
-    for i in range(a,M):
-        t=(i-a)/(M-1-a);w=(sw[0]+(sw[1]-sw[0])*t)/2;d=nrm(P,i);L.append((P[i][0]+d[1]*w,P[i][1]-d[0]*w));R.append((P[i][0]-d[1]*w,P[i][1]+d[0]*w))
-    e=P[-1];d=nrm(P,M-1);w=sw[1]/2
-    q=lambda f,s:(e[0]+d[0]*f+d[1]*s,e[1]+d[1]*f-d[0]*s)
-    if nib:
-        def bz(a,b,c,d):return [tuple((1-u)**3*a[k]+3*u*(1-u)**2*b[k]+3*u*u*(1-u)*c[k]+u**3*d[k] for k in(0,1)) for u in [v/12 for v in range(13)]]
-        z=lambda m:bz(q(0,w*.8*m),q(3,w*1.45*m),q(8,w*1.62*m),q(20,w*1.6*m))+bz(q(20,w*1.6*m),q(40,w*1.45*m),q(58,w*.5*m),q(84,0))
-        tip=z(1)+z(-1)[::-1]
-    else: tip=[q(14,0)]
-    return poly(O+sp[::-1]),poly(I+sp[::-1]),poly(L+tip+R[::-1]),(q(30,0),q(60,0),q(1,w*1.1),q(1,-w*1.1),nibred(q,w))
-def svg(bg='#34091a',o='#b3132a',i='#e0485a',s='#f9e6dc',rx=112,scale=1.06,dx=4,dy=6,slit=True,**k):
-    a,b,c,z=build(**k)
-    g=f'<path d="{a}" fill="{o}"/><path d="{b}" fill="{i}"/><path d="{c}" fill="{s}"/>'
-    if slit:g+=f'<path d="{z[4]}" fill="{i}"/><path d="M{F([z[2]])}L{F([z[3]])}" stroke="{bg if bg!="none" else "#34091a"}" stroke-width="4"/>'
-    if slit:g+=f'<circle cx="{z[0][0]:.1f}" cy="{z[0][1]:.1f}" r="4.6" fill="{bg if bg!="none" else "#34091a"}"/><path d="M{F([z[0]])}L{F([z[1]])}" stroke="{bg if bg!="none" else "#1f070d"}" stroke-width="3" stroke-linecap="round"/>'
-    r=f'<rect width="512" height="512" rx="{rx}" fill="{bg}"/>' if bg!='none' else ''
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{r}<g transform="translate({256+dx} {256+dy}) scale({scale}) translate(-256 -256)">{g}</g></svg>'
-def png(s,w):
-    import io;return Image.open(io.BytesIO(cairosvg.svg2png(bytestring=s.encode(),output_width=w))).convert('RGBA')
-main=svg(rx=0);tab=svg(cuts=(),incuts=(),sw=(18,30),slit=False)
-# phones cut icons to a circle, so the home screen one keeps clear of the edge
-mask=svg(rx=0,scale=.88,dx=-9,dy=-2)
-open(S+'icon.svg','w').write(tab)
-def save(s,w,p):
-    from PIL import Image
-    im=png(s,w*4).resize((w,w),Image.LANCZOS);im.save(p,optimize=True)
-save(main,192,S+'icon-192.png');save(main,512,S+'icon-512.png');save(mask,512,S+'icon-mask-512.png')
-# the bare mark, printed for index.html
-m=svg(bg='none',scale=1,dx=0,dy=0,sw=(8,18))
-g=re.search(r'<g .*?>(.*)</g>',m).group(1)
-print(f'<svg class="mark" viewBox="74 48 366 392" aria-hidden="true">{g}</svg>')
+        t=lerp(t0,.985,i/N);x,y=sp.at(t);a=sp.ang(t);w=sw*(1-t)**.8*(1 if t>.02 else 1)/1
+        w=max(1.3,w)
+        A.append((x-math.sin(a)*w/2,y+math.cos(a)*w/2));B.append((x+math.sin(a)*w/2,y-math.cos(a)*w/2))
+    x,y=sp.at(0);a=sp.ang(0)
+    # cut quill point
+    ti=(x-math.cos(a)*tipcut,y-math.sin(a)*tipcut)
+    f=lambda P:'L'.join('%.1f %.1f'%z for z in P)
+    m=(x-math.cos(a)*tipcut*.35+math.sin(a)*sw*.05,y-math.sin(a)*tipcut*.35-math.cos(a)*sw*.05)
+    o.append('<path d="M%.1f %.1fL%sL%sQ%.1f %.1f %.1f %.1fZ" fill="%s"/>'%(ti[0],ti[1],f(A),f(B[::-1]),m[0],m[1],ti[0],ti[1],shaft[0]))
+    M=[sp.at(lerp(0,.985,i/N)) for i in range(N+1)]
+    o.append('<path d="M%sL%sZ" fill="%s" opacity=".75"/>'%(f(M),f(B[::-1]),shaft[1]))
+    s0=(x-math.cos(a)*tipcut*.12,y-math.sin(a)*tipcut*.12)
+    o.append('<path d="M%.1f %.1fL%.1f %.1f" stroke="#3a0713" stroke-width="%.1f" stroke-linecap="round"/>'%(ti[0],ti[1],s0[0],s0[1],max(1.6,sw*.12)))
+    if ink:
+        q=lambda k,z:(x-math.cos(a)*tipcut*k-math.sin(a)*sw*z,y-math.sin(a)*tipcut*k+math.cos(a)*sw*z)
+        o.append('<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" fill="%s"/>'%(*ti,*q(.55,.24),*q(.55,-.2),ink))
+    return ''.join(o),ti
+
+RED=(['#8e0f26','#c31c36','#e8485a','#ff8a86'],['#5c0819','#8f1028','#bb1f38','#e0485a'])
+LINE=[(180,900),(262,735),(370,560),(520,385),(690,250),(868,170)]
+def rich(): return feather(Spine(LINE),275,v0=.16,cols=RED,lite='#ffc1b5',sw=28,n=330,splits=(((.42,.2),(.73,.1)),((.55,.17),)),wl=1.05,wr=.86,tipcut=100,seed=4)[0]
+def small(n=64): return feather(Spine(LINE),300,v0=.16,cols=RED,sw=48,n=n,splits=(((.42,.2),(.73,.1)),((.55,.17),)),down=False,wl=1.05,wr=.86,tipcut=100,seed=4)[0]
+BD='<defs><radialGradient id="b" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="#4a0f24"/><stop offset="1" stop-color="#24050f"/></radialGradient></defs>'
+def wrap(inner,box='0 0 1024 1024'): return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s">%s</svg>'%(box,inner)
+def paint(s,size): return Image.open(io.BytesIO(cairosvg.svg2png(bytestring=s.encode(),output_width=size,output_height=size))).convert('RGBA')
+def ring(body):
+    """the smallest circle round the feather: where its middle is and how far it reaches"""
+    a=paint(wrap(body),256).getchannel('A').load();P=[(x*4+2,y*4+2) for y in range(256) for x in range(256) if a[x,y]>40]
+    c=[512.,512.];k=.2
+    for i in range(4000):
+        f=max(P,key=lambda p:(p[0]-c[0])**2+(p[1]-c[1])**2);c[0]+=(f[0]-c[0])*k;c[1]+=(f[1]-c[1])*k;k*=.997
+    return c,max(math.dist(p,c) for p in P)
+def tile(body,reach,rx=0,at=None):
+    """the feather on its wine tile; reach is how far from the middle it may go, out of 512"""
+    (x,y),r=at or ring(body);k=reach/r
+    return wrap(BD+'<rect width="1024" height="1024" rx="%d" fill="url(#b)"/><g transform="translate(526 526) scale(%.4f) translate(%.1f %.1f)">%s</g>'%(rx,k,-x,-y,body))
+if __name__=='__main__':
+    R,S=rich(),small();at=ring(R)
+    open('plume.svg','w').write(tile(S,505,224,at))
+    paint(tile(R,480,224,at),192).save('plume-192.png',optimize=True);paint(tile(R,480,224,at),512).save('plume-512.png',optimize=True)
+    paint(tile(R,480,0,at),180).convert('RGB').save('plume-touch-180.png',optimize=True)
+    paint(tile(R,385,0,at),512).convert('RGB').save('plume-mask-512.png',optimize=True) # a phone may cut this one to a circle; what must stay reaches 409
+    m=re.sub(r'\d+\.\d+',lambda q:'%d'%round(float(q[0])) if float(q[0])>1 else q[0],small(26))
+    print('<svg class="mark" viewBox="60 80 920 920" aria-hidden="true">%s</svg>'%m)

@@ -1,4 +1,4 @@
-<img src="icon-192.png" width="96" alt="Quill Studio logo: a feather curled into a Q">
+<img src="plume-192.png" width="96" alt="Quill Studio logo: a red plume with a cut nib">
 
 # Quill Studio
 
