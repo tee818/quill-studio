@@ -9,7 +9,7 @@ const Home = { on: false, n: 0, first: new Map(), all: false, eat: false };
 // A document nobody named goes by its first page's title, then by its first words.
 const UNNAMED = new Set(['', 'Untitled', 'Untitled piece', 'Untitled document']);
 const docPages = p => standing(pages.filter(x => x.piece === p.id && !x.gone));
-const shorten = (t, n) => { t = noPics(String(t || '')).replace(/[*_#]+/g, '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
+const shorten = (t, n) => { t = noPics(String(t || '')).replace(/[*_#]+/g, '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s,;:.]+$/, '') + '…' : t; };
 const firstOf = x => x ? x === page ? ed.value.slice(0, 1500) : Home.first.get(x.head) || '' : '';
 function docName(p) { if (!p) return ''; if (!UNNAMED.has(p.name)) return p.name; const l = docPages(p), t = l.find(x => x.title), f = l.find(x => firstOf(x).trim()); return (t && t.title) || (f && shorten(firstOf(f), 42)) || 'Blank page'; }
 // Reads the opening words of each document once, so the list can show them

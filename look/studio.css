@@ -269,6 +269,6 @@ body.talking #player{bottom:calc(330px + env(safe-area-inset-bottom) + var(--kb,
 @media(max-width:400px){.tb{min-width:58px}}
 
 @media(max-width:760px){:root:not([data-kb=up]) #askbar .asks{flex-wrap:wrap;overflow:visible}.tb{flex:1 1 0;max-width:120px}#bar{justify-content:space-around}}
-.tabs button{display:inline-flex;align-items:center}.tabs .only-small{display:none}
-@media(max-width:760px){.tabs .only-small{display:inline-flex}#cModels{display:none}}
+.tabs button{place-items:center;place-content:center}
+@media(max-width:760px){#cModels{display:none}}
 #askbar .bs+.sayrow,#askbar .tray+.sayrow{margin-top:14px}
